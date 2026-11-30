@@ -8990,7 +8990,7 @@ MonoBehaviour:
   m_enableKerning: 0
   m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
-  m_checkPaddingRequired: 0
+  checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
   m_parseCtrlCharacters: 1
@@ -9150,7 +9150,17 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "This game contains depictions of war, armed conflict, violence, threats, captivity, and other situations inspired by the hardships experienced during the Japanese occupation of the Philippines.\n\nSome scenes may be emotionally distressing or uncomfortable for certain players.\n\nPlayer discretion is advised."
+  m_text: 'This game contains depictions of war, armed conflict, violence, threats,
+    captivity, and other situations inspired by the hardships experienced during
+    the Japanese occupation of the Philippines.
+
+
+    Some scenes may be emotionally
+    distressing or uncomfortable for certain players.
+
+
+    Player discretion is
+    advised.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -9202,7 +9212,7 @@ MonoBehaviour:
   m_enableKerning: 0
   m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
-  m_checkPaddingRequired: 0
+  checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
   m_parseCtrlCharacters: 1
@@ -9622,7 +9632,7 @@ MonoBehaviour:
   m_enableKerning: 0
   m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
-  m_checkPaddingRequired: 0
+  checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
   m_parseCtrlCharacters: 1

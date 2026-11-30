@@ -112,13 +112,13 @@ public class PauseMenu : MonoBehaviour
             return;
 
         isPaused = true;
+        pausePanel.SetActive(true);
         SceneMusic.NotifyPaused(true);
         if (mainMenuConfirm != null)
             mainMenuConfirm.CloseConfirmationWindow();
         if (menuSettings != null)
             menuSettings.CloseSettings();
         FreezePlayer();
-        pausePanel.SetActive(true);
         Time.timeScale = 0f;
         SetGameplayInput(false);
         Cursor.lockState = CursorLockMode.None;
