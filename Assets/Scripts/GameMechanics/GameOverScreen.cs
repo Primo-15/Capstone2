@@ -204,9 +204,11 @@ public class GameOverScreen : MonoBehaviour
 
     public void TryAgain()
     {
+        string currentScene = SceneManager.GetActiveScene().name;
+
         if (!infiniteTries && !PlayerStats.HasHearts)
         {
-            if (SceneManager.GetActiveScene().name == "M3")
+            if (currentScene == "M3")
             {
                 // Return to the last stage (M2) with fresh hearts for the next attempt.
                 SaveSystem.SaveMapCheckpoint(previousStageScene);
@@ -217,13 +219,39 @@ public class GameOverScreen : MonoBehaviour
             return;
         }
 
+        // Reset player stats (refills stamina, resets hearts if not infinite)
+        PlayerStats.ResetAll();
+
+        // Release any dialogue or cutscene locks
+        QuestNPCInteraction.ResetDialogueState();
+
+        // Reset inventory so carried items from the failed attempt do not carry over
+        if (InventoryManager.Instance != null)
+        {
+            InventoryManager.Instance.ClearInventory();
+        }
+
+        // Reset all quest progress for the active attempt
+        if (QuestManager.Instance != null)
+        {
+            QuestManager.Instance.ResetProgress();
+        }
+
+        // Clear any temporary pending save or map transition data
+        SaveSystem.Pending = null;
+        SaveSystem.PendingSpawn = null;
+        SaveSystem.ClearPendingMapTransition();
+
+        isGameOver = false;
         Time.timeScale = 1f;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        SceneManager.LoadScene(currentScene);
     }
 
     public void GoToMainMenu()
     {
-        if (SceneManager.GetActiveScene().name == "M3")
+        string currentScene = SceneManager.GetActiveScene().name;
+
+        if (currentScene == "M3")
         {
             if (PlayerStats.HasHearts)
             {
@@ -243,6 +271,23 @@ public class GameOverScreen : MonoBehaviour
             PlayerStats.ResetAll();   // fresh hearts and stamina for the next run
         }
 
+        if (QuestManager.Instance != null)
+        {
+            QuestManager.Instance.ResetProgress();
+        }
+
+        if (InventoryManager.Instance != null)
+        {
+            InventoryManager.Instance.ClearInventory();
+        }
+
+        QuestNPCInteraction.ResetDialogueState();
+
+        SaveSystem.Pending = null;
+        SaveSystem.PendingSpawn = null;
+        SaveSystem.ClearPendingMapTransition();
+
+        isGameOver = false;
         Time.timeScale = 1f;
         SceneManager.LoadScene(mainMenuScene);
     }

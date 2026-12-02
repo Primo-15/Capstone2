@@ -119,6 +119,10 @@ MonoBehaviour:
   startsQuest: 0
   objectiveID: 
   deliveryObjectiveID: 
+  sideQuestID: 
+  sideQuestReturnObjectiveID: 
+  sideQuestInProgressLines: []
+  sideQuestCompletionLines: []
   requiresAlingElenaInteraction: 0
   alingElenaObjectiveID: 
   requiredItemForDialogue: 

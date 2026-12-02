@@ -692,7 +692,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 51c46a28046d75543812b49c5bf9f642, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9500000201}
   m_SourcePrefab: {fileID: 100100000, guid: 51c46a28046d75543812b49c5bf9f642, type: 3}
 --- !u!4 &370197285 stripped
 Transform:
@@ -1238,7 +1241,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6606492366484669679, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9500000202}
   m_SourcePrefab: {fileID: 100100000, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
 --- !u!4 &432888107 stripped
 Transform:
@@ -2240,9 +2246,17 @@ PrefabInstance:
       value: QuestManager
       objectReference: {fileID: 0}
     - target: {fileID: 6525260782356009237, guid: d42decc7f7dd1ca4ca624955a591ff41, type: 3}
+      propertyPath: availableQuests.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6525260782356009237, guid: d42decc7f7dd1ca4ca624955a591ff41, type: 3}
       propertyPath: 'availableQuests.Array.data[0]'
       value: 
       objectReference: {fileID: 11400000, guid: c9de7fed6c5311c44911e5418d2e8d5b, type: 2}
+    - target: {fileID: 6525260782356009237, guid: d42decc7f7dd1ca4ca624955a591ff41, type: 3}
+      propertyPath: 'availableQuests.Array.data[1]'
+      value: 
+      objectReference: {fileID: 11400000, guid: a4f7c8e291b34d568e0f12a3b4c5d6e7, type: 2}
     - target: {fileID: 7958296863280884571, guid: d42decc7f7dd1ca4ca624955a591ff41, type: 3}
       propertyPath: m_LocalPosition.x
       value: 16.88039
@@ -2947,7 +2961,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6606492366484669679, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9500000203}
   m_SourcePrefab: {fileID: 100100000, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
 --- !u!4 &1238100258 stripped
 Transform:
@@ -3083,6 +3100,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4275732206438107431, guid: 128b428f77c3a824e9266ae30fb9aeef, type: 3}
   m_PrefabInstance: {fileID: 1297747461}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1308755012
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1308755013}
+  m_Layer: 0
+  m_Name: Mushrooms
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1308755013
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1308755012}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 34.0522, y: 4.73697, z: 12.90843}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1323024409 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2398218418504938832, guid: 2e123dcc5e6d76e4f8fee027224840dd, type: 3}
@@ -4163,7 +4211,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6606492366484669679, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9500000204}
   m_SourcePrefab: {fileID: 100100000, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
 --- !u!4 &1660589101 stripped
 Transform:
@@ -4685,7 +4736,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6606492366484669679, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9500000205}
   m_SourcePrefab: {fileID: 100100000, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
 --- !u!4 &1846455338 stripped
 Transform:
@@ -5345,7 +5399,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6606492366484669679, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9500000206}
   m_SourcePrefab: {fileID: 100100000, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
 --- !u!4 &2023083562 stripped
 Transform:
@@ -5549,6 +5606,290 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4275732206438107431, guid: 128b428f77c3a824e9266ae30fb9aeef, type: 3}
   m_PrefabInstance: {fileID: 2130734117}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &9300000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9300000002}
+  - component: {fileID: 9300000003}
+  m_Layer: 0
+  m_Name: MapVideoController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9300000002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9300000001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &9300000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9300000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d2e5f3b1c4a7e9d0f2b3c4d5e6a7b8c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MapVideoController
+  introVideo: {fileID: 32900000, guid: 8b0927ef68c479a46b5c135be0082304, type: 3}
+  outroVideo: {fileID: 0}
+  playIntroOnStart: 1
+  muteBackgroundMusicDuringVideo: 1
+  videoCanvas: {fileID: 0}
+  videoRawImage: {fileID: 0}
+  aspectRatioFitter: {fileID: 0}
+  videoPlayer: {fileID: 0}
+  videoAudioSource: {fileID: 0}
+--- !u!1 &9500000101 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 51c46a28046d75543812b49c5bf9f642, type: 3}
+  m_PrefabInstance: {fileID: 370197284}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &9500000102 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6606492366484669679, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
+  m_PrefabInstance: {fileID: 432888106}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &9500000103 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6606492366484669679, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
+  m_PrefabInstance: {fileID: 1238100257}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &9500000104 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6606492366484669679, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
+  m_PrefabInstance: {fileID: 1660589100}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &9500000105 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6606492366484669679, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
+  m_PrefabInstance: {fileID: 1846455337}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &9500000106 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6606492366484669679, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
+  m_PrefabInstance: {fileID: 2023083561}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &9500000107 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6606492366484669679, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
+  m_PrefabInstance: {fileID: 5742417011010883669}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &9500000201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9500000101}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19d01c6ac043cf645bd581f6a122acda, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MushroomPickup
+  questID: joselina_mushroom_quest
+  objectiveID: collect_mushrooms
+  pickupRange: 2.8
+  maxVerticalDelta: 4.5
+  pickupKey: 101
+  promptUI: {fileID: 0}
+  showOnScreenPrompt: 1
+  promptText: Press [E] to collect Mushroom
+  enableHighlight: 1
+  outlineMaterial: {fileID: 2100000, guid: 3d8b2e714a6f4c59b0e1a7c3f5d92b46, type: 2}
+  requireLineOfSight: 1
+  maxHighlightDistance: 45
+  lineOfSightInterval: 0.1
+  lineOfSightMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+--- !u!114 &9500000202
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9500000102}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19d01c6ac043cf645bd581f6a122acda, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MushroomPickup
+  questID: joselina_mushroom_quest
+  objectiveID: collect_mushrooms
+  pickupRange: 2.8
+  maxVerticalDelta: 4.5
+  pickupKey: 101
+  promptUI: {fileID: 0}
+  showOnScreenPrompt: 1
+  promptText: Press [E] to collect Mushroom
+  enableHighlight: 1
+  outlineMaterial: {fileID: 2100000, guid: 3d8b2e714a6f4c59b0e1a7c3f5d92b46, type: 2}
+  requireLineOfSight: 1
+  maxHighlightDistance: 45
+  lineOfSightInterval: 0.1
+  lineOfSightMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+--- !u!114 &9500000203
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9500000103}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19d01c6ac043cf645bd581f6a122acda, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MushroomPickup
+  questID: joselina_mushroom_quest
+  objectiveID: collect_mushrooms
+  pickupRange: 2.8
+  maxVerticalDelta: 4.5
+  pickupKey: 101
+  promptUI: {fileID: 0}
+  showOnScreenPrompt: 1
+  promptText: Press [E] to collect Mushroom
+  enableHighlight: 1
+  outlineMaterial: {fileID: 2100000, guid: 3d8b2e714a6f4c59b0e1a7c3f5d92b46, type: 2}
+  requireLineOfSight: 1
+  maxHighlightDistance: 45
+  lineOfSightInterval: 0.1
+  lineOfSightMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+--- !u!114 &9500000204
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9500000104}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19d01c6ac043cf645bd581f6a122acda, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MushroomPickup
+  questID: joselina_mushroom_quest
+  objectiveID: collect_mushrooms
+  pickupRange: 2.8
+  maxVerticalDelta: 4.5
+  pickupKey: 101
+  promptUI: {fileID: 0}
+  showOnScreenPrompt: 1
+  promptText: Press [E] to collect Mushroom
+  enableHighlight: 1
+  outlineMaterial: {fileID: 2100000, guid: 3d8b2e714a6f4c59b0e1a7c3f5d92b46, type: 2}
+  requireLineOfSight: 1
+  maxHighlightDistance: 45
+  lineOfSightInterval: 0.1
+  lineOfSightMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+--- !u!114 &9500000205
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9500000105}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19d01c6ac043cf645bd581f6a122acda, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MushroomPickup
+  questID: joselina_mushroom_quest
+  objectiveID: collect_mushrooms
+  pickupRange: 2.8
+  maxVerticalDelta: 4.5
+  pickupKey: 101
+  promptUI: {fileID: 0}
+  showOnScreenPrompt: 1
+  promptText: Press [E] to collect Mushroom
+  enableHighlight: 1
+  outlineMaterial: {fileID: 2100000, guid: 3d8b2e714a6f4c59b0e1a7c3f5d92b46, type: 2}
+  requireLineOfSight: 1
+  maxHighlightDistance: 45
+  lineOfSightInterval: 0.1
+  lineOfSightMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+--- !u!114 &9500000206
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9500000106}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19d01c6ac043cf645bd581f6a122acda, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MushroomPickup
+  questID: joselina_mushroom_quest
+  objectiveID: collect_mushrooms
+  pickupRange: 2.8
+  maxVerticalDelta: 4.5
+  pickupKey: 101
+  promptUI: {fileID: 0}
+  showOnScreenPrompt: 1
+  promptText: Press [E] to collect Mushroom
+  enableHighlight: 1
+  outlineMaterial: {fileID: 2100000, guid: 3d8b2e714a6f4c59b0e1a7c3f5d92b46, type: 2}
+  requireLineOfSight: 1
+  maxHighlightDistance: 45
+  lineOfSightInterval: 0.1
+  lineOfSightMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+--- !u!114 &9500000207
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9500000107}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19d01c6ac043cf645bd581f6a122acda, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MushroomPickup
+  questID: joselina_mushroom_quest
+  objectiveID: collect_mushrooms
+  pickupRange: 2.8
+  maxVerticalDelta: 4.5
+  pickupKey: 101
+  promptUI: {fileID: 0}
+  showOnScreenPrompt: 1
+  promptText: Press [E] to collect Mushroom
+  enableHighlight: 1
+  outlineMaterial: {fileID: 2100000, guid: 3d8b2e714a6f4c59b0e1a7c3f5d92b46, type: 2}
+  requireLineOfSight: 1
+  maxHighlightDistance: 45
+  lineOfSightInterval: 0.1
+  lineOfSightMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
 --- !u!1001 &2396561620304104075
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5952,6 +6293,10 @@ PrefabInstance:
       value: talk_to_leader
       objectReference: {fileID: 0}
     - target: {fileID: 3971650353397330340, guid: 2e123dcc5e6d76e4f8fee027224840dd, type: 3}
+      propertyPath: sideQuestID
+      value: joselina_mushroom_quest
+      objectReference: {fileID: 0}
+    - target: {fileID: 3971650353397330340, guid: 2e123dcc5e6d76e4f8fee027224840dd, type: 3}
       propertyPath: dialogueText
       value: 
       objectReference: {fileID: 744850189}
@@ -5974,6 +6319,10 @@ PrefabInstance:
     - target: {fileID: 3971650353397330340, guid: 2e123dcc5e6d76e4f8fee027224840dd, type: 3}
       propertyPath: inProgressLines.Array.size
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3971650353397330340, guid: 2e123dcc5e6d76e4f8fee027224840dd, type: 3}
+      propertyPath: sideQuestReturnObjectiveID
+      value: return_to_Joselina
       objectReference: {fileID: 0}
     - target: {fileID: 3971650353397330340, guid: 2e123dcc5e6d76e4f8fee027224840dd, type: 3}
       propertyPath: 'dialogueLines.Array.data[0]'
@@ -6075,6 +6424,22 @@ PrefabInstance:
     - target: {fileID: 3971650353397330340, guid: 2e123dcc5e6d76e4f8fee027224840dd, type: 3}
       propertyPath: 'questNotStartedLines.Array.data[0]'
       value: You are a new face, who sent you in?
+      objectReference: {fileID: 0}
+    - target: {fileID: 3971650353397330340, guid: 2e123dcc5e6d76e4f8fee027224840dd, type: 3}
+      propertyPath: sideQuestCompletionLines.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3971650353397330340, guid: 2e123dcc5e6d76e4f8fee027224840dd, type: 3}
+      propertyPath: sideQuestInProgressLines.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3971650353397330340, guid: 2e123dcc5e6d76e4f8fee027224840dd, type: 3}
+      propertyPath: 'sideQuestCompletionLines.Array.data[0]'
+      value: Thank you Isay
+      objectReference: {fileID: 0}
+    - target: {fileID: 3971650353397330340, guid: 2e123dcc5e6d76e4f8fee027224840dd, type: 3}
+      propertyPath: 'sideQuestInProgressLines.Array.data[0]'
+      value: Please collect all 7 mushrooms first and return to me.
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -6322,7 +6687,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6606492366484669679, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9500000207}
   m_SourcePrefab: {fileID: 100100000, guid: 2b8e65bf26bbbf445bdb9b880947c1e7, type: 3}
 --- !u!4 &5742417011010883670 stripped
 Transform:
@@ -6574,59 +6942,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 3a836f4b23b142a44a0f599006e5912e, type: 3}
---- !u!1 &9300000001
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 9300000002}
-  - component: {fileID: 9300000003}
-  m_Layer: 0
-  m_Name: MapVideoController
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &9300000002
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9300000001}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &9300000003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9300000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8d2e5f3b1c4a7e9d0f2b3c4d5e6a7b8c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MapVideoController
-  introVideo: {fileID: 32900000, guid: 8b0927ef68c479a46b5c135be0082304, type: 3}
-  outroVideo: {fileID: 0}
-  playIntroOnStart: 1
-  muteBackgroundMusicDuringVideo: 1
-  videoCanvas: {fileID: 0}
-  videoRawImage: {fileID: 0}
-  aspectRatioFitter: {fileID: 0}
-  videoPlayer: {fileID: 0}
-  videoAudioSource: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -6653,3 +6968,4 @@ SceneRoots:
   - {fileID: 1612036552}
   - {fileID: 554056725}
   - {fileID: 9300000002}
+  - {fileID: 1308755013}

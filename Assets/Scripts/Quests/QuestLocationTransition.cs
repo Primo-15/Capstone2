@@ -14,6 +14,29 @@ public class QuestLocationTransition : MonoBehaviour
     [SerializeField] private string playerTag = "Player";
 
     private bool isProcessing;
+    private Collider transitionCollider;
+
+    private void Awake()
+    {
+        transitionCollider = GetComponent<Collider>();
+    }
+
+    private void Update()
+    {
+        if (transitionCollider == null)
+            return;
+
+        QuestManager qm = QuestManager.Instance;
+        bool blockExit = qm != null &&
+                         qm.IsMainQuestPaused &&
+                         qm.PausedMainQuest != null &&
+                         qm.PausedMainQuest.questID == finalQuestID;
+
+        // Physically prevent leaving the designated quest area while the main quest is paused by a side quest.
+        bool wantTrigger = !blockExit;
+        if (transitionCollider.isTrigger != wantTrigger)
+            transitionCollider.isTrigger = wantTrigger;
+    }
 
     private void OnTriggerEnter(Collider other)
     {
@@ -30,7 +53,7 @@ public class QuestLocationTransition : MonoBehaviour
 
         QuestManager questManager = QuestManager.Instance;
 
-        if (questManager == null || questManager.ActiveQuest == null)
+        if (questManager == null || questManager.ActiveQuest == null || questManager.IsMainQuestPaused)
             return;
 
         // Only accept the designated final quest.

@@ -77,6 +77,12 @@ public class QuestNPCInteraction : MonoBehaviour
         IsInDialogue = locked;
     }
 
+    public static void ResetDialogueState()
+    {
+        cutsceneActive = false;
+        IsInDialogue = false;
+    }
+
     // Any line that starts with this is spoken by the player.
     private const string PlayerPrefix = "[P]";
 
@@ -89,6 +95,21 @@ public class QuestNPCInteraction : MonoBehaviour
     [SerializeField] private bool startsQuest;
     [SerializeField] private string objectiveID;
     [SerializeField] private string deliveryObjectiveID;
+
+    [Header("Side Quest Settings (Optional)")]
+    [Tooltip("Optional side quest started when interacting with this NPC during her main quest objective (temporarily pausing the Main Quest).")]
+    [SerializeField] private string sideQuestID;
+
+    [Tooltip("Objective ID in the side quest that completes when the player returns to this NPC.")]
+    [SerializeField] private string sideQuestReturnObjectiveID;
+
+    [Tooltip("Dialogue shown if the player talks to this NPC before finishing the side quest collection objective.")]
+    [TextArea(2, 4)]
+    [SerializeField] private string[] sideQuestInProgressLines;
+
+    [Tooltip("Dialogue shown when the player returns to complete the side quest (and afterwards).")]
+    [TextArea(2, 4)]
+    [SerializeField] private string[] sideQuestCompletionLines;
 
     [Header("Dialogue Requirements")]
     [SerializeField] private bool requiresAlingElenaInteraction;
@@ -230,8 +251,39 @@ public class QuestNPCInteraction : MonoBehaviour
         QuestManager manager = QuestManager.Instance;
 
         // No quest on this NPC (or no manager): always the default lines.
-        if (manager == null || string.IsNullOrWhiteSpace(questID))
+        if (manager == null || (string.IsNullOrWhiteSpace(questID) && string.IsNullOrWhiteSpace(sideQuestID)))
             return GetDefaultOrRepeatLines();
+
+        // Optional associated side quest handling (e.g. Joselina's Mushroom Collection Quest in M4).
+        if (!string.IsNullOrWhiteSpace(sideQuestID))
+        {
+            QuestData active = manager.ActiveQuest;
+
+            if (active != null &&
+                active.questID == sideQuestID &&
+                active.objectives != null &&
+                manager.CurrentObjectiveIndex < active.objectives.Length)
+            {
+                string activeSideObjective =
+                    active.objectives[manager.CurrentObjectiveIndex].objectiveID;
+
+                if (!string.IsNullOrWhiteSpace(sideQuestReturnObjectiveID) &&
+                    activeSideObjective == sideQuestReturnObjectiveID &&
+                    sideQuestCompletionLines != null && sideQuestCompletionLines.Length > 0)
+                {
+                    return sideQuestCompletionLines;
+                }
+
+                if (sideQuestInProgressLines != null && sideQuestInProgressLines.Length > 0)
+                    return sideQuestInProgressLines;
+            }
+
+            if (manager.IsQuestCompleted(sideQuestID) &&
+                sideQuestCompletionLines != null && sideQuestCompletionLines.Length > 0)
+            {
+                return sideQuestCompletionLines;
+            }
+        }
 
         // The quest is already finished.
         if (manager.IsQuestCompleted(questID) &&
@@ -578,6 +630,23 @@ public class QuestNPCInteraction : MonoBehaviour
             return;
         }
 
+        // Handle active associated side quest (e.g. returning to Joselina after collecting all 7 mushrooms).
+        if (!string.IsNullOrWhiteSpace(sideQuestID) &&
+            manager.ActiveQuest != null &&
+            manager.ActiveQuest.questID == sideQuestID)
+        {
+            if (!string.IsNullOrWhiteSpace(sideQuestReturnObjectiveID) &&
+                IsCurrentObjective(manager, sideQuestReturnObjectiveID))
+            {
+                if (manager.CompleteCurrentObjective(sideQuestReturnObjectiveID))
+                {
+                    Debug.Log($"{npcName}: Side quest '{sideQuestID}' completed.");
+                }
+            }
+
+            return;
+        }
+
         // CASE 1: Start a new quest.
         if (startsQuest && manager.ActiveQuest == null)
         {
@@ -698,7 +767,15 @@ public class QuestNPCInteraction : MonoBehaviour
         if (!string.IsNullOrWhiteSpace(objectiveID))
         {
             if (manager.CompleteCurrentObjective(objectiveID))
+            {
                 Debug.Log($"{npcName}: Interaction completed.");
+
+                if (!string.IsNullOrWhiteSpace(sideQuestID) &&
+                    !manager.IsQuestCompleted(sideQuestID))
+                {
+                    manager.StartQuest(sideQuestID);
+                }
+            }
 
             return;
         }

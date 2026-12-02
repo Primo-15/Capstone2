@@ -70,6 +70,8 @@ public class QuestLogUI : MonoBehaviour
         questManager.OnQuestStarted += HandleQuestStarted;
         questManager.OnObjectiveChanged += HandleObjectiveChanged;
         questManager.OnQuestCompleted += HandleQuestCompleted;
+        questManager.OnObjectiveProgressChanged += HandleObjectiveProgressChanged;
+        questManager.OnQuestReset += HandleQuestReset;
 
         isSubscribed = true;
 
@@ -181,6 +183,19 @@ public class QuestLogUI : MonoBehaviour
         questManager.OnQuestStarted -= HandleQuestStarted;
         questManager.OnObjectiveChanged -= HandleObjectiveChanged;
         questManager.OnQuestCompleted -= HandleQuestCompleted;
+        questManager.OnObjectiveProgressChanged -= HandleObjectiveProgressChanged;
+        questManager.OnQuestReset -= HandleQuestReset;
+    }
+
+    private void HandleObjectiveProgressChanged(QuestData quest, int currentProgress, int requiredAmount)
+    {
+        RefreshQuestLog();
+    }
+
+    private void HandleQuestReset()
+    {
+        selectedQuestID = null;
+        RefreshQuestLog();
     }
 
     private void HandleQuestStarted(QuestData quest)
@@ -347,6 +362,12 @@ public class QuestLogUI : MonoBehaviour
             return "[In Progress] " + quest.questTitle;
         }
 
+        if (questManager.PausedMainQuest != null &&
+            questManager.PausedMainQuest.questID == quest.questID)
+        {
+            return "[Paused] " + quest.questTitle;
+        }
+
         if (!ArePrerequisitesMet(quest))
         {
             return "[Locked] " + quest.questTitle;
@@ -398,6 +419,14 @@ public class QuestLogUI : MonoBehaviour
             questDetailsStatusText.color =
                 new Color(1f, 0.82f, 0.3f);
         }
+        else if (questManager.PausedMainQuest != null &&
+                 questManager.PausedMainQuest.questID == quest.questID)
+        {
+            questDetailsStatusText.text =
+                "Status: Paused\n\nComplete Joselina's quest first to continue.";
+            questDetailsStatusText.color =
+                new Color(1f, 0.68f, 0.35f);
+        }
         else if (!ArePrerequisitesMet(quest))
         {
             questDetailsStatusText.text =
@@ -437,13 +466,22 @@ public class QuestLogUI : MonoBehaviour
             questManager.ActiveQuest != null &&
             questManager.ActiveQuest.questID == quest.questID;
 
+        bool isPaused =
+            questManager.PausedMainQuest != null &&
+            questManager.PausedMainQuest.questID == quest.questID;
+
         bool isLocked = !isCompleted &&
                         !isActive &&
+                        !isPaused &&
                         !ArePrerequisitesMet(quest);
 
         int currentIndex = isActive
             ? questManager.CurrentObjectiveIndex
-            : 0;
+            : (isPaused ? questManager.PausedObjectiveIndex : 0);
+
+        int currentProgress = isActive
+            ? questManager.CurrentObjectiveProgress
+            : (isPaused ? questManager.PausedObjectiveProgress : 0);
 
         // Only show objectives the player has reached.
         // Later ones stay hidden until the previous objective is finished.
@@ -462,16 +500,20 @@ public class QuestLogUI : MonoBehaviour
                 continue;
             }
 
-            if (isCompleted || (isActive && i < currentIndex))
+            if (isCompleted || ((isActive || isPaused) && i < currentIndex))
             {
                 text.Append("<color=#59E68C>/  ");
                 text.Append(objective.description);
+                if (objective.requiredAmount > 1)
+                    text.Append($" ({objective.requiredAmount}/{objective.requiredAmount})");
                 text.AppendLine("</color>");
             }
-            else if (isActive && i == currentIndex)
+            else if ((isActive || isPaused) && i == currentIndex)
             {
                 text.Append("<color=#FFD65A>>  ");
                 text.Append(objective.description);
+                if (objective.requiredAmount > 1)
+                    text.Append($" ({currentProgress}/{objective.requiredAmount})");
                 text.AppendLine("</color>");
             }
             else if (isLocked)

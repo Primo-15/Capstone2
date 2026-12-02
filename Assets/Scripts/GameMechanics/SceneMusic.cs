@@ -51,7 +51,7 @@ public class SceneMusic : MonoBehaviour
 
     private static void EnsureM5MusicInActiveScene(Scene scene)
     {
-        if (!scene.IsValid() || scene.name != "M5")
+        if (!scene.IsValid() || (scene.name != "M5" && scene.name != "Main Menu"))
             return;
 
         if (Current != null)
@@ -72,6 +72,10 @@ public class SceneMusic : MonoBehaviour
         {
             backgroundMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Prefabs/BgMusic/M5BgMusic.mp3");
         }
+        else if (backgroundMusic == null && gameObject.scene.IsValid() && gameObject.scene.name == "Main Menu")
+        {
+            backgroundMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Prefabs/BgMusic/MainMenuBgMusic.MP3");
+        }
     }
 #endif
 
@@ -90,6 +94,10 @@ public class SceneMusic : MonoBehaviour
         if (backgroundMusic == null && SceneManager.GetActiveScene().name == "M5")
         {
             backgroundMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Prefabs/BgMusic/M5BgMusic.mp3");
+        }
+        else if (backgroundMusic == null && SceneManager.GetActiveScene().name == "Main Menu")
+        {
+            backgroundMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Prefabs/BgMusic/MainMenuBgMusic.MP3");
         }
 #endif
 
