@@ -28,6 +28,7 @@ public class QuestManager : MonoBehaviour
     private QuestData pausedMainQuest;
     private int pausedObjectiveIndex;
     private int pausedObjectiveProgress;
+    private bool holdPausedMainQuest;
 
     public event Action<QuestData, int> OnObjectiveChanged;
     public event Action<QuestData> OnQuestStarted;
@@ -188,6 +189,7 @@ public class QuestManager : MonoBehaviour
             pausedMainQuest = null;
             pausedObjectiveIndex = 0;
             pausedObjectiveProgress = 0;
+            holdPausedMainQuest = false;
         }
     }
 
@@ -286,6 +288,7 @@ public class QuestManager : MonoBehaviour
         pausedMainQuest = null;
         pausedObjectiveIndex = 0;
         pausedObjectiveProgress = 0;
+        holdPausedMainQuest = false;
 
         SaveSystem.Pending = null;
 
@@ -304,6 +307,7 @@ public class QuestManager : MonoBehaviour
         pausedMainQuest = null;
         pausedObjectiveIndex = 0;
         pausedObjectiveProgress = 0;
+        holdPausedMainQuest = false;
 
         Debug.Log("Quest progress reset.");
         OnQuestReset?.Invoke();
@@ -379,6 +383,10 @@ public class QuestManager : MonoBehaviour
         activeQuest = quest;
         currentObjectiveIndex = 0;
         currentObjectiveProgress = 0;
+        if (quest.questType == QuestType.Side)
+        {
+            holdPausedMainQuest = false;
+        }
 
         Debug.Log($"Quest started: {activeQuest.questTitle}");
 
@@ -454,6 +462,39 @@ public class QuestManager : MonoBehaviour
         return true;
     }
 
+    public void SetHoldPausedMainQuest(bool hold)
+    {
+        holdPausedMainQuest = hold;
+    }
+
+    public bool ResetCurrentObjectiveProgress(string objectiveID)
+    {
+        if (activeQuest == null ||
+            activeQuest.objectives == null ||
+            currentObjectiveIndex < 0 ||
+            currentObjectiveIndex >= activeQuest.objectives.Length)
+        {
+            return false;
+        }
+
+        QuestObjectiveData objective = activeQuest.objectives[currentObjectiveIndex];
+        if (objective == null || objective.objectiveID != objectiveID)
+            return false;
+
+        int requiredAmount = Mathf.Max(1, objective.requiredAmount);
+        currentObjectiveProgress = 0;
+
+        Debug.Log($"Objective progress reset: {objective.description} (0/{requiredAmount})");
+
+        OnObjectiveProgressChanged?.Invoke(
+            activeQuest,
+            currentObjectiveProgress,
+            requiredAmount
+        );
+
+        return true;
+    }
+
     // Compatibility method for existing NPC scripts.
     public bool CompleteCurrentObjective(
         string objectiveID,
@@ -514,8 +555,8 @@ public class QuestManager : MonoBehaviour
         OnQuestCompleted?.Invoke(finishedQuest);
 
         // If a Main Quest was temporarily paused while this Side Quest was active,
-        // restore it to its exact previous state.
-        if (pausedMainQuest != null)
+        // restore it to its exact previous state unless another chained Side Quest is holding it paused.
+        if (pausedMainQuest != null && !holdPausedMainQuest)
         {
             QuestData resumedQuest = pausedMainQuest;
             int resumedIndex = pausedObjectiveIndex;

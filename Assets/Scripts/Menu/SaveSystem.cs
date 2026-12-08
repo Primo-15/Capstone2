@@ -72,6 +72,8 @@ public static class SaveSystem
 
         PlayerPrefs.DeleteKey(GameCompletedPrefKey);
         MainMenuConfirm.SetNeverShowAgainEnabled(false);
+        ScavengeAbilityController.ResetUnlockState();
+        EcholocationAbilityController.ResetUnlockState();
         PlayerPrefs.Save();
 
         PlayerStats.ResetAll();

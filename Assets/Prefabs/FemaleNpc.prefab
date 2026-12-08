@@ -123,6 +123,12 @@ MonoBehaviour:
   sideQuestReturnObjectiveID: 
   sideQuestInProgressLines: []
   sideQuestCompletionLines: []
+  secondSideQuestID: 
+  secondSideQuestReturnObjectiveID: 
+  secondSideQuestInProgressLines: []
+  secondSideQuestCompletionLines: []
+  lampBellChallenge: {fileID: 0}
+  abilitiesTipTexture: {fileID: 2800000, guid: 1f04c7a2ecdf58d4dac21e1ae507d4df, type: 3}
   requiresAlingElenaInteraction: 0
   alingElenaObjectiveID: 
   requiredItemForDialogue: 

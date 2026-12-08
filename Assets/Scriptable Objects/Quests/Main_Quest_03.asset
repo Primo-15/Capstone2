@@ -47,6 +47,6 @@ MonoBehaviour:
     objectiveType: 0
     requiredAmount: 1
   - objectiveID: Find_the_Escape_Route
-    description: Tumakas
+    description: Escape the Village
     objectiveType: 2
     requiredAmount: 1

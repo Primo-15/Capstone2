@@ -31,6 +31,18 @@ public class DialogueCinematic : MonoBehaviour
     public int shotPriority = 30;
     public float blendTime = 1.5f;
 
+    // True while the cinematic has M5 loaded additively underneath M4. SceneMusic reads this so that
+    // M5's background music never plays during the M4 cinematic (M5 itself is unaffected).
+    public static bool IsSecondSceneLoadedForCinematic { get; private set; }
+    public static string ActiveSecondSceneName { get; private set; } = string.Empty;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics()
+    {
+        IsSecondSceneLoadedForCinematic = false;
+        ActiveSecondSceneName = string.Empty;
+    }
+
     bool running;
     bool prepared;
     Coroutine routine;
@@ -66,6 +78,10 @@ public class DialogueCinematic : MonoBehaviour
     {
         var cut = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
         var smooth = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, blendTime);
+
+        // Flag first so M5's SceneMusic (Awake) knows it is only here for the cinematic and stays silent.
+        ActiveSecondSceneName = secondSceneName;
+        IsSecondSceneLoadedForCinematic = true;
 
         // Load M5 in the background; prepare it immediately the moment it finishes loading
         secondLoad = SceneManager.LoadSceneAsync(secondSceneName, LoadSceneMode.Additive);
@@ -126,6 +142,10 @@ public class DialogueCinematic : MonoBehaviour
 
         foreach (GameObject root in scene.GetRootGameObjects())
         {
+            // M5's background music must not play during the M4 cinematic.
+            foreach (var music in root.GetComponentsInChildren<SceneMusic>(true))
+                music.gameObject.SetActive(false);
+
             if (Array.IndexOf(secondSceneRootsToDisable, root.name) >= 0)
             {
                 root.SetActive(false);
@@ -166,6 +186,18 @@ public class DialogueCinematic : MonoBehaviour
             Scene scene = SceneManager.GetSceneByName(secondSceneName);
             if (scene.isLoaded) yield return SceneManager.UnloadSceneAsync(scene);
             secondLoad = null;
+        }
+
+        IsSecondSceneLoadedForCinematic = false;
+        ActiveSecondSceneName = string.Empty;
+    }
+
+    void OnDestroy()
+    {
+        if (running || secondLoad != null)
+        {
+            IsSecondSceneLoadedForCinematic = false;
+            ActiveSecondSceneName = string.Empty;
         }
     }
 
