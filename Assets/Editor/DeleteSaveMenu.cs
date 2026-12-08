@@ -7,7 +7,7 @@ using UnityEngine;
 public static class DeleteSaveMenu
 {
     [MenuItem("Tools/Delete Save File")]
-    private static void DeleteSave()
+    public static void DeleteSave()
     {
         SaveSystem.Delete();
         Debug.Log("Save file deleted.");

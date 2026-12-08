@@ -53,5 +53,24 @@ public static class SaveTools
         SaveSystem.SetGameCompleted(false);
         Debug.Log("Map Selection locked (Game Completed = false).");
     }
+    [MenuItem("Tools/Save/Create Save File")]
+    private static void CreateSaveFile()
+    {
+        string path = Path.Combine(Application.persistentDataPath, "save.json");
+
+        if (!File.Exists(path))
+        {
+            File.Create(path);
+            PlayerPrefs.Save();
+            Debug.Log("Save file created: " + path);
+        }
+        else
+        {
+            // File.Create automatically overwrites an existing file
+            // .Close() releases the file lock so your game can read/write to it later
+            File.Create(path).Close();
+            Debug.Log("Save file created/overwritten at: " + path);
+        }
+    }
 }
 #endif

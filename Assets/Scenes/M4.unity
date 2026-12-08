@@ -7417,7 +7417,7 @@ MonoBehaviour:
   lineOfSightInterval: 0.1
   lineOfSightMask:
     serializedVersion: 2
-    m_Bits: 4294967291
+    m_Bits: 115
 --- !u!114 &9500000204
 MonoBehaviour:
   m_ObjectHideFlags: 0

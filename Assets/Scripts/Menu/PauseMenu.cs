@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 public class PauseMenu : MonoBehaviour
 {
     [SerializeField] private GameObject pausePanel;
-    [SerializeField] private string mainMenuScene = "Main Menu";
+    [SerializeField] GameObject mainMenuScene;
     [SerializeField] private string followCameraName = "PlayerFollowCamera";
     [SerializeField] private Behaviour[] disableWhilePaused;
     [SerializeField] private MainMenuConfirm mainMenuConfirm;
@@ -174,7 +174,7 @@ public class PauseMenu : MonoBehaviour
         Time.timeScale = 1f; // important, otherwise the main menu loads frozen
         SetGameplayInput(true);
         UnfreezePlayer();
-        SceneManager.LoadScene(mainMenuScene);
+        SceneManager.LoadScene("MainMenu_Diorama");
     }
 
     // Fully freezes the player (movement, look, input, hotbar actions) while paused.

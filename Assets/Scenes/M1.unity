@@ -679,6 +679,16 @@ MonoBehaviour:
   startsQuest: 0
   objectiveID: Talk_to_Rosa
   deliveryObjectiveID: 
+  sideQuestID: 
+  sideQuestReturnObjectiveID: 
+  sideQuestInProgressLines: []
+  sideQuestCompletionLines: []
+  secondSideQuestID: 
+  secondSideQuestReturnObjectiveID: 
+  secondSideQuestInProgressLines: []
+  secondSideQuestCompletionLines: []
+  lampBellChallenge: {fileID: 0}
+  abilitiesTipTexture: {fileID: 0}
   requiresAlingElenaInteraction: 0
   alingElenaObjectiveID: 
   requiredItemForDialogue: 
@@ -2055,6 +2065,16 @@ MonoBehaviour:
   startsQuest: 0
   objectiveID: obtain_the_gulay
   deliveryObjectiveID: 
+  sideQuestID: 
+  sideQuestReturnObjectiveID: 
+  sideQuestInProgressLines: []
+  sideQuestCompletionLines: []
+  secondSideQuestID: 
+  secondSideQuestReturnObjectiveID: 
+  secondSideQuestInProgressLines: []
+  secondSideQuestCompletionLines: []
+  lampBellChallenge: {fileID: 0}
+  abilitiesTipTexture: {fileID: 0}
   requiresAlingElenaInteraction: 0
   alingElenaObjectiveID: 
   requiredItemForDialogue: 
@@ -4217,6 +4237,16 @@ MonoBehaviour:
   startsQuest: 1
   objectiveID: talk_to_Inay
   deliveryObjectiveID: return_to_Inay
+  sideQuestID: 
+  sideQuestReturnObjectiveID: 
+  sideQuestInProgressLines: []
+  sideQuestCompletionLines: []
+  secondSideQuestID: 
+  secondSideQuestReturnObjectiveID: 
+  secondSideQuestInProgressLines: []
+  secondSideQuestCompletionLines: []
+  lampBellChallenge: {fileID: 0}
+  abilitiesTipTexture: {fileID: 0}
   requiresAlingElenaInteraction: 0
   alingElenaObjectiveID: give_the_ingridients_to_Inay
   requiredItemForDialogue: sangkap
@@ -4618,6 +4648,16 @@ MonoBehaviour:
   startsQuest: 0
   objectiveID: Find_a_basket
   deliveryObjectiveID: 
+  sideQuestID: 
+  sideQuestReturnObjectiveID: 
+  sideQuestInProgressLines: []
+  sideQuestCompletionLines: []
+  secondSideQuestID: 
+  secondSideQuestReturnObjectiveID: 
+  secondSideQuestInProgressLines: []
+  secondSideQuestCompletionLines: []
+  lampBellChallenge: {fileID: 0}
+  abilitiesTipTexture: {fileID: 0}
   requiresAlingElenaInteraction: 0
   alingElenaObjectiveID: 
   requiredItemForDialogue: 
@@ -8990,7 +9030,7 @@ MonoBehaviour:
   m_enableKerning: 0
   m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
-  m_checkPaddingRequired: 0
+  checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
   m_parseCtrlCharacters: 1
@@ -9150,7 +9190,17 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "This game contains depictions of war, armed conflict, violence, threats, captivity, and other situations inspired by the hardships experienced during the Japanese occupation of the Philippines.\n\nSome scenes may be emotionally distressing or uncomfortable for certain players.\n\nPlayer discretion is advised."
+  m_text: 'This game contains depictions of war, armed conflict, violence, threats,
+    captivity, and other situations inspired by the hardships experienced during
+    the Japanese occupation of the Philippines.
+
+
+    Some scenes may be emotionally
+    distressing or uncomfortable for certain players.
+
+
+    Player discretion is
+    advised.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -9202,7 +9252,7 @@ MonoBehaviour:
   m_enableKerning: 0
   m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
-  m_checkPaddingRequired: 0
+  checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
   m_parseCtrlCharacters: 1
@@ -9622,7 +9672,7 @@ MonoBehaviour:
   m_enableKerning: 0
   m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
-  m_checkPaddingRequired: 0
+  checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
   m_parseCtrlCharacters: 1
