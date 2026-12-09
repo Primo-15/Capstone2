@@ -289,6 +289,6 @@ public class GameOverScreen : MonoBehaviour
 
         isGameOver = false;
         Time.timeScale = 1f;
-        SceneManager.LoadScene(mainMenuScene);
+        SceneManager.LoadScene("MainMenu_Diorama");
     }
 }

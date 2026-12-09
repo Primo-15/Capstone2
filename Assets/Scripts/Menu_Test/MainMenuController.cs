@@ -1,43 +1,34 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// ': MonoBehaviour' tells Unity this script can be attached to a GameObject (like MainMenu_Canvas).
 public class MainMenuController : MonoBehaviour
 {
-    // [Header("...")] is a Unity visual helper. It does NOT affect gameplay;
-    // it simply draws a bold title in the Inspector to keep your slots organized.
     [Header("Menu Panels")]
-
-    // Writing 'public GameObject ...' tells Unity to create an empty drag-and-drop slot
-    // in the Inspector. You drag your UI panels from the Hierarchy into these slots
-    // so the script knows which panel to turn on or off.
     public GameObject mainButtonsPanel;
-    public GameObject chaptersPanel;
+    public GameObject chapterbuttonsPanel; // Drag ChapterButtons_Panel here
     public GameObject aboutPanel;
     public GameObject settingsPanel;
 
     [Header("Buttons")]
-    // Another drag-and-drop slot specifically for your 'Continue_Menu' object
-    // so we can hide it completely if the player hasn't played yet.
-    public GameObject continueButtonObj;
+    public GameObject continueButtonObj;   // Drag Continue_Menu button here
+    public GameObject chaptersButtonObj;   // Drag Chapters_Menu button here
 
-    // Start() is a special Unity function that runs automatically ONE TIME
-    // on the exact frame the Main Menu scene loads.
     void Start()
     {
-        if (!SaveSystem.HasSave())
+        // Always ensure sub-panels start closed when the menu loads
+        if (chapterbuttonsPanel != null) chapterbuttonsPanel.SetActive(false);
+        if (mainButtonsPanel != null) mainButtonsPanel.SetActive(true);
+
+        // Hide CONTINUE button if no save file exists
+        if (!SaveSystem.HasSave() && continueButtonObj != null)
         {
-            if (continueButtonObj != null)
-            {
-                continueButtonObj.SetActive(false);
-            }
+            continueButtonObj.SetActive(false);
         }
-        if(!SaveSystem.IsGameCompleted())
+
+        // Hide CHAPTERS button on the main list until the game is completed
+        if (!SaveSystem.IsGameCompleted() && chaptersButtonObj != null)
         {
-            if (chaptersPanel != null)
-            {
-                chaptersPanel.SetActive(false);
-            }
+            chaptersButtonObj.SetActive(false);
         }
     }
 
@@ -47,35 +38,62 @@ public class MainMenuController : MonoBehaviour
     {
         PlayerPrefs.SetInt("SavedChapter", 1);
         PlayerPrefs.Save();
-
         SceneManager.LoadScene("M1");
     }
 
     public void ContinueGame()
     {
-        // Reads the last saved chapter number (defaults to 1 if nothing is found).
-        int savedChapter = PlayerPrefs.GetInt("SavedChapter", 1);
+        SaveSystem.IsChapterReplayMode = false;
 
-        // Combines the letter "M" with the saved number (e.g., "M" + 3 = "M3") and loads that scene.
-        SceneManager.LoadScene("M" + savedChapter);
+        SaveData data = SaveSystem.Load();
+
+        if (data == null)
+        {
+            Debug.LogWarning("No save file found.");
+            return;
+        }
+
+        // Always start the saved map from its beginning.
+        data.completedQuestIds.Clear();
+        data.hasPosition = false;
+
+        // Preserve remaining hearts when continuing M3 so the player cannot refill hearts via Main Menu.
+        if (data.sceneName == "M3")
+        {
+            int savedHearts = data.m3Hearts > 0 ? data.m3Hearts : PlayerStats.MaxHearts;
+            PlayerStats.SetHearts(savedHearts);
+        }
+        else
+        {
+            PlayerStats.ResetAll();
+        }
+
+        SaveSystem.Pending = data;
+        SaveSystem.PendingSpawn = data;
+
+        // Restore empty quest progress.
+        if (QuestManager.Instance != null)
+            QuestManager.Instance.ApplyPendingSave();
+
+        Debug.Log(
+            $"Continuing from the beginning of {data.sceneName}"
+        );
+
+        SceneManager.LoadScene(data.sceneName);
+        
     }
 
-    // Called by your Chapter selection buttons.
-    // The '(string sceneName)' part creates a text box in the button's On Click() event
-    // where you can type "M1", "M2", "M3", etc. directly in the Inspector.
     public void LoadChapter(string sceneName)
     {
         SceneManager.LoadScene(sceneName);
     }
 
     // --- SUB-PANEL NAVIGATION ---
-    // Instead of loading a whole new scene for sub-menus, we simply hide the main buttons
-    // and reveal the chosen panel sitting on top of the same 3D diorama.
 
     public void OpenChapters()
     {
-        mainButtonsPanel.SetActive(false); // Hides START GAME, CONTINUE, etc.
-        if (chaptersPanel != null) chaptersPanel.SetActive(true); // Shows Chapters panel
+        mainButtonsPanel.SetActive(false);
+        if (chapterbuttonsPanel != null) chapterbuttonsPanel.SetActive(true);
     }
 
     public void OpenAbout()
@@ -90,29 +108,19 @@ public class MainMenuController : MonoBehaviour
         if (settingsPanel != null) settingsPanel.SetActive(true);
     }
 
-    // Called by any "Back" button inside Chapters, About, or Settings:
+    // Assign this to Chapter_BackButton's On Click () event
     public void BackToMain()
     {
-        // Hides all sub-panels safely, then brings the main buttons back.
-        if (chaptersPanel != null) chaptersPanel.SetActive(false);
-        if (aboutPanel != null) aboutPanel.SetActive(false);
-        if (settingsPanel != null) settingsPanel.SetActive(false);
+        if (chapterbuttonsPanel != null) chapterbuttonsPanel.SetActive(false);
         mainButtonsPanel.SetActive(true);
     }
 
-    // Called when clicking QUIT GAME:
     public void QuitGame()
     {
-        // Closes the built game application (note: Unity ignores this inside the Editor preview).
-        if (Application.isEditor)
-        {
-            // If you're testing in the Unity Editor, this will stop play mode instead of quitting the Editor.
-            UnityEditor.EditorApplication.isPlaying = false;
-        }
-        else
-        {
-            // If you're running the built game, this will quit the application.
-            Application.Quit();
-        }
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 }

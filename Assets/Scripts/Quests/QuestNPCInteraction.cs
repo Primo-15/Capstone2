@@ -519,7 +519,7 @@ public class QuestNPCInteraction : MonoBehaviour
 
     private void StartDialogue(string[] lines, bool countsAsConversation = true)
     {
-        if (requiresAlingElenaInteraction)
+        if (true) //requiresAlingElenaInteraction
         {
             QuestManager manager = QuestManager.Instance;
 
