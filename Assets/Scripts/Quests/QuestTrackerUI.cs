@@ -68,6 +68,7 @@ public class QuestTrackerUI : MonoBehaviour
         questManager.OnObjectiveChanged += HandleObjectiveChanged;
         questManager.OnQuestCompleted += HandleQuestCompleted;
         questManager.OnObjectiveProgressChanged += HandleObjectiveProgressChanged;
+        questManager.OnQuestReset += HandleQuestReset;
         isSubscribed = true;
 
         questObjectiveText.gameObject.SetActive(false);
@@ -93,7 +94,15 @@ public class QuestTrackerUI : MonoBehaviour
             questManager.OnObjectiveChanged -= HandleObjectiveChanged;
             questManager.OnQuestCompleted -= HandleQuestCompleted;
             questManager.OnObjectiveProgressChanged -= HandleObjectiveProgressChanged;
+            questManager.OnQuestReset -= HandleQuestReset;
         }
+    }
+
+    private void HandleQuestReset()
+    {
+        CancelHideCoroutine();
+        ClearObjectiveEntries();
+        ShowNoActiveQuest();
     }
 
     private void HandleQuestStarted(QuestData quest)
@@ -147,17 +156,24 @@ public class QuestTrackerUI : MonoBehaviour
 
             if (i < objectiveIndex)
             {
-                entry.text = "/  " + objective.description;
+                string doneCount = objective.requiredAmount > 1
+                    ? $" ({objective.requiredAmount}/{objective.requiredAmount})"
+                    : "";
+                entry.text = "/  " + objective.description + doneCount;
                 entry.color = new Color(0.35f, 0.9f, 0.55f);
             }
             else if (i == objectiveIndex)
             {
-                entry.text = ">  " + objective.description;
+                int progress = questManager != null ? questManager.CurrentObjectiveProgress : 0;
+                string activeCount = objective.requiredAmount > 1
+                    ? $" ({progress}/{objective.requiredAmount})"
+                    : "";
+                entry.text = ">  " + objective.description + activeCount;
                 entry.color = new Color(1f, 0.82f, 0.3f);
             }
             else
             {
-                entry.text = "○  " + objective.description;
+                entry.text = "O  " + objective.description;
                 entry.color = new Color(0.65f, 0.68f, 0.72f);
             }
 
@@ -219,7 +235,11 @@ public class QuestTrackerUI : MonoBehaviour
             {
                 TMP_Text entry = CreateObjectiveEntry(i);
 
-                entry.text = "✓  " + quest.objectives[i].description;
+                QuestObjectiveData obj = quest.objectives[i];
+                string doneCount = obj != null && obj.requiredAmount > 1
+                    ? $" ({obj.requiredAmount}/{obj.requiredAmount})"
+                    : "";
+                entry.text = "/  " + (obj != null ? obj.description : "") + doneCount;
                 entry.color = new Color(0.35f, 0.9f, 0.55f);
 
                 objectiveTexts.Add(entry);
@@ -280,6 +300,9 @@ public class QuestTrackerUI : MonoBehaviour
         foreach (QuestData quest in questManager.AvailableQuests)
         {
             if (quest == null || string.IsNullOrWhiteSpace(quest.questID))
+                continue;
+
+            if (quest.questType == QuestType.Side)
                 continue;
 
             if (quest.objectives == null || quest.objectives.Length == 0)
@@ -347,7 +370,7 @@ public class QuestTrackerUI : MonoBehaviour
             if (requiredAmount > 1)
             {
                 currentEntry.text =
-                    "➤  " +
+                    ">  " +
                     quest.objectives[currentIndex].description +
                     $" ({currentProgress}/{requiredAmount})";
             }

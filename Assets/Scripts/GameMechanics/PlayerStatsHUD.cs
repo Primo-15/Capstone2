@@ -13,7 +13,8 @@ using UnityEditor;
 
 public class PlayerStatsHUD : MonoBehaviour
 {
-    public static bool IsTooltipOpen { get; private set; }
+    private static bool isStageTooltipOpen;
+    public static bool IsTooltipOpen => isStageTooltipOpen || AbilitiesTipUI.IsOpen;
 
     [SerializeField] private Image[] heartIcons;
     [SerializeField] private Image[] staminaIcons;
@@ -69,7 +70,7 @@ public class PlayerStatsHUD : MonoBehaviour
 
     private void Awake()
     {
-        IsTooltipOpen = false;
+        isStageTooltipOpen = false;
         heartBase = CaptureColors(heartIcons);
         staminaBase = CaptureColors(staminaIcons);
     }
@@ -114,7 +115,7 @@ public class PlayerStatsHUD : MonoBehaviour
     private void OnDisable()
     {
         PlayerStats.OnChanged -= Refresh;
-        if (IsTooltipOpen)
+        if (isStageTooltipOpen)
         {
             CloseTooltip();
         }
@@ -122,7 +123,7 @@ public class PlayerStatsHUD : MonoBehaviour
 
     private void Update()
     {
-        if (!IsTooltipOpen)
+        if (!isStageTooltipOpen)
             return;
 
         KeepPlayerLockedAndCursorUnlocked();
@@ -135,7 +136,7 @@ public class PlayerStatsHUD : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (IsTooltipOpen)
+        if (isStageTooltipOpen)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -262,7 +263,7 @@ public class PlayerStatsHUD : MonoBehaviour
         if (m3TooltipPanel == null)
             return;
 
-        IsTooltipOpen = true;
+        isStageTooltipOpen = true;
         m3TooltipPanel.transform.SetAsLastSibling();
         m3TooltipPanel.SetActive(true);
 
@@ -272,10 +273,10 @@ public class PlayerStatsHUD : MonoBehaviour
 
     public void CloseTooltip()
     {
-        if (!IsTooltipOpen && (m3TooltipPanel == null || !m3TooltipPanel.activeSelf))
+        if (!isStageTooltipOpen && (m3TooltipPanel == null || !m3TooltipPanel.activeSelf))
             return;
 
-        IsTooltipOpen = false;
+        isStageTooltipOpen = false;
 
         if (m3TooltipPanel != null)
             m3TooltipPanel.SetActive(false);

@@ -77,6 +77,12 @@ public class QuestNPCInteraction : MonoBehaviour
         IsInDialogue = locked;
     }
 
+    public static void ResetDialogueState()
+    {
+        cutsceneActive = false;
+        IsInDialogue = false;
+    }
+
     // Any line that starts with this is spoken by the player.
     private const string PlayerPrefix = "[P]";
 
@@ -89,6 +95,42 @@ public class QuestNPCInteraction : MonoBehaviour
     [SerializeField] private bool startsQuest;
     [SerializeField] private string objectiveID;
     [SerializeField] private string deliveryObjectiveID;
+
+    [Header("Side Quest Settings (Optional)")]
+    [Tooltip("Optional side quest started when interacting with this NPC during her main quest objective (temporarily pausing the Main Quest).")]
+    [SerializeField] private string sideQuestID;
+
+    [Tooltip("Objective ID in the side quest that completes when the player returns to this NPC.")]
+    [SerializeField] private string sideQuestReturnObjectiveID;
+
+    [Tooltip("Dialogue shown if the player talks to this NPC before finishing the side quest collection objective.")]
+    [TextArea(2, 4)]
+    [SerializeField] private string[] sideQuestInProgressLines;
+
+    [Tooltip("Dialogue shown when the player returns to complete the side quest (and afterwards).")]
+    [TextArea(2, 4)]
+    [SerializeField] private string[] sideQuestCompletionLines;
+
+    [Header("Second Side Quest Settings (Optional)")]
+    [Tooltip("Optional second side quest unlocked after sideQuestID is completed (e.g. Joselina's Lamp and Bell Challenge in M4).")]
+    [SerializeField] private string secondSideQuestID;
+
+    [Tooltip("Objective ID in the second side quest that completes when the player returns to this NPC.")]
+    [SerializeField] private string secondSideQuestReturnObjectiveID;
+
+    [Tooltip("Dialogue shown if the player talks to this NPC before finishing the second side quest challenge.")]
+    [TextArea(2, 4)]
+    [SerializeField] private string[] secondSideQuestInProgressLines;
+
+    [Tooltip("Dialogue shown when the player returns to complete the second side quest (e.g. 'Goodjob, Isay!').")]
+    [TextArea(2, 4)]
+    [SerializeField] private string[] secondSideQuestCompletionLines;
+
+    [Tooltip("Optional controller handling CameraLamp transitions, lamp outlines, dialogue bell cues, and the 3-round challenge.")]
+    [SerializeField] private LampBellChallengeController lampBellChallenge;
+
+    [Tooltip("Abilities tutorial image (Assets/Prefabs/AbilitiesTip) shown after completing the second side quest dialogue.")]
+    [SerializeField] private Texture2D abilitiesTipTexture;
 
     [Header("Dialogue Requirements")]
     [SerializeField] private bool requiresAlingElenaInteraction;
@@ -126,6 +168,8 @@ public class QuestNPCInteraction : MonoBehaviour
 
     private bool cutscenePlayed;
     private bool playCutsceneAfterDialogue;
+    private bool startSecondSideQuestAfterDialogue;
+    private bool showAbilitiesTipAfterDialogue;
 
     // True while a cutscene is running, so nobody can start a dialogue.
     private static bool cutsceneActive;
@@ -230,8 +274,76 @@ public class QuestNPCInteraction : MonoBehaviour
         QuestManager manager = QuestManager.Instance;
 
         // No quest on this NPC (or no manager): always the default lines.
-        if (manager == null || string.IsNullOrWhiteSpace(questID))
+        if (manager == null || (string.IsNullOrWhiteSpace(questID) && string.IsNullOrWhiteSpace(sideQuestID)))
             return GetDefaultOrRepeatLines();
+
+        // Optional associated side quest handling (e.g. Joselina's Mushroom Quest & Lamp/Bell Quest in M4).
+        if (!string.IsNullOrWhiteSpace(secondSideQuestID))
+        {
+            QuestData activeForSecond = manager.ActiveQuest;
+
+            if (activeForSecond != null &&
+                activeForSecond.questID == secondSideQuestID &&
+                activeForSecond.objectives != null &&
+                manager.CurrentObjectiveIndex < activeForSecond.objectives.Length)
+            {
+                string activeSecondObj =
+                    activeForSecond.objectives[manager.CurrentObjectiveIndex].objectiveID;
+
+                if (!string.IsNullOrWhiteSpace(secondSideQuestReturnObjectiveID) &&
+                    activeSecondObj == secondSideQuestReturnObjectiveID &&
+                    secondSideQuestCompletionLines != null && secondSideQuestCompletionLines.Length > 0)
+                {
+                    return secondSideQuestCompletionLines;
+                }
+
+                if (secondSideQuestInProgressLines != null && secondSideQuestInProgressLines.Length > 0)
+                    return secondSideQuestInProgressLines;
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(sideQuestID))
+        {
+            QuestData active = manager.ActiveQuest;
+
+            if (active != null &&
+                active.questID == sideQuestID &&
+                active.objectives != null &&
+                manager.CurrentObjectiveIndex < active.objectives.Length)
+            {
+                string activeSideObjective =
+                    active.objectives[manager.CurrentObjectiveIndex].objectiveID;
+
+                if (!string.IsNullOrWhiteSpace(sideQuestReturnObjectiveID) &&
+                    activeSideObjective == sideQuestReturnObjectiveID &&
+                    sideQuestCompletionLines != null && sideQuestCompletionLines.Length > 0)
+                {
+                    return sideQuestCompletionLines;
+                }
+
+                if (sideQuestInProgressLines != null && sideQuestInProgressLines.Length > 0)
+                    return sideQuestInProgressLines;
+            }
+
+            if (manager.IsQuestCompleted(sideQuestID))
+            {
+                // If a second side quest follows and has not been completed or started yet,
+                // present sideQuestCompletionLines to introduce and start the second side quest.
+                if (!string.IsNullOrWhiteSpace(secondSideQuestID))
+                {
+                    if (!manager.IsQuestCompleted(secondSideQuestID) &&
+                        (active == null || active.questID != secondSideQuestID) &&
+                        sideQuestCompletionLines != null && sideQuestCompletionLines.Length > 0)
+                    {
+                        return sideQuestCompletionLines;
+                    }
+                }
+                else if (sideQuestCompletionLines != null && sideQuestCompletionLines.Length > 0)
+                {
+                    return sideQuestCompletionLines;
+                }
+            }
+        }
 
         // The quest is already finished.
         if (manager.IsQuestCompleted(questID) &&
@@ -313,6 +425,15 @@ public class QuestNPCInteraction : MonoBehaviour
             // Quest is active but no entry matched this objective.
             if (inProgressLines != null && inProgressLines.Length > 0)
                 return inProgressLines;
+
+            // If this NPC's second side quest was completed and the resumed Main Quest is active
+            // without a dedicated objective line for this NPC, keep her completion line ("Goodjob, Isay!").
+            if (!string.IsNullOrWhiteSpace(secondSideQuestID) &&
+                manager.IsQuestCompleted(secondSideQuestID) &&
+                secondSideQuestCompletionLines != null && secondSideQuestCompletionLines.Length > 0)
+            {
+                return secondSideQuestCompletionLines;
+            }
         }
 
         // Nothing special applies, so use the default (or repeat) lines.
@@ -445,7 +566,7 @@ public class QuestNPCInteraction : MonoBehaviour
         if (currentLines == null ||
             currentDialogueIndex >= currentLines.Length)
         {
-            EndDialogue();
+            EndDialogue(completedAllLines: true);
             TryPlayCutscene();
             return;
         }
@@ -477,6 +598,30 @@ public class QuestNPCInteraction : MonoBehaviour
         }
 
         TryStartCinematic();
+        TryHandleSideQuestCompletionDialogueHooks();
+    }
+
+    private void TryHandleSideQuestCompletionDialogueHooks()
+    {
+        if (currentLines != sideQuestCompletionLines)
+            return;
+
+        LampBellChallengeController controller = ResolveLampBellController();
+        if (controller != null)
+        {
+            controller.HandleDialogueLineShown(currentDialogueIndex);
+        }
+    }
+
+    private LampBellChallengeController ResolveLampBellController()
+    {
+        if (lampBellChallenge != null)
+            return lampBellChallenge;
+
+        if (!string.IsNullOrWhiteSpace(secondSideQuestID))
+            lampBellChallenge = LampBellChallengeController.Instance;
+
+        return lampBellChallenge;
     }
 
     // Starts the looping cinematic when the trigger line is shown.
@@ -517,6 +662,12 @@ public class QuestNPCInteraction : MonoBehaviour
             IsInDialogue = false;
         }
 
+        startSecondSideQuestAfterDialogue = false;
+        showAbilitiesTipAfterDialogue = false;
+        LampBellChallengeController controller = ResolveLampBellController();
+        if (controller != null)
+            controller.HandleDialogueEnded(startChallengeNow: false);
+
         StopCinematic();
     }
 
@@ -540,8 +691,14 @@ public class QuestNPCInteraction : MonoBehaviour
         IsInDialogue = false;
     }
 
-    private void EndDialogue()
+    private void EndDialogue(bool completedAllLines = false)
     {
+        bool wasShowingSideQuestCompletion = currentLines == sideQuestCompletionLines;
+        bool shouldStartSecondQuest = completedAllLines && startSecondSideQuestAfterDialogue;
+        bool shouldShowAbilitiesTip = showAbilitiesTipAfterDialogue;
+        startSecondSideQuestAfterDialogue = false;
+        showAbilitiesTipAfterDialogue = false;
+
         dialogueActive = false;
         IsInDialogue = false;
 
@@ -551,6 +708,32 @@ public class QuestNPCInteraction : MonoBehaviour
 
         if (dialoguePanel != null)
             dialoguePanel.SetActive(false);
+
+        if (shouldStartSecondQuest && !string.IsNullOrWhiteSpace(secondSideQuestID))
+        {
+            QuestManager manager = QuestManager.Instance;
+            if (manager != null && !manager.IsQuestCompleted(secondSideQuestID))
+            {
+                if (manager.ActiveQuest == null || manager.ActiveQuest.questID != secondSideQuestID)
+                {
+                    manager.StartQuest(secondSideQuestID);
+                }
+            }
+        }
+
+        if (wasShowingSideQuestCompletion || shouldStartSecondQuest)
+        {
+            LampBellChallengeController controller = ResolveLampBellController();
+            if (controller != null)
+            {
+                controller.HandleDialogueEnded(startChallengeNow: shouldStartSecondQuest);
+            }
+        }
+
+        if (shouldShowAbilitiesTip)
+        {
+            AbilitiesTipUI.Show(abilitiesTipTexture);
+        }
     }
 
     // True if the active quest's current objective has this ID.
@@ -575,6 +758,69 @@ public class QuestNPCInteraction : MonoBehaviour
         if (manager == null)
         {
             Debug.LogWarning("QuestManager was not found.");
+            return;
+        }
+
+        // Handle active second side quest (e.g. returning to Joselina after completing 3/3 bell rounds).
+        if (!string.IsNullOrWhiteSpace(secondSideQuestID) &&
+            manager.ActiveQuest != null &&
+            manager.ActiveQuest.questID == secondSideQuestID)
+        {
+            if (!string.IsNullOrWhiteSpace(secondSideQuestReturnObjectiveID) &&
+                IsCurrentObjective(manager, secondSideQuestReturnObjectiveID))
+            {
+                manager.SetHoldPausedMainQuest(false);
+                if (manager.CompleteCurrentObjective(secondSideQuestReturnObjectiveID))
+                {
+                    Debug.Log($"{npcName}: Second side quest '{secondSideQuestID}' completed.");
+                    if (string.Equals(secondSideQuestID, EcholocationAbilityController.UnlockQuestID, System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        showAbilitiesTipAfterDialogue = true;
+                    }
+                }
+            }
+
+            return;
+        }
+
+        // Handle active associated side quest (e.g. returning to Joselina after collecting all 7 mushrooms).
+        if (!string.IsNullOrWhiteSpace(sideQuestID) &&
+            manager.ActiveQuest != null &&
+            manager.ActiveQuest.questID == sideQuestID)
+        {
+            if (!string.IsNullOrWhiteSpace(sideQuestReturnObjectiveID) &&
+                IsCurrentObjective(manager, sideQuestReturnObjectiveID))
+            {
+                bool hasNextSideQuest = !string.IsNullOrWhiteSpace(secondSideQuestID) &&
+                                        !manager.IsQuestCompleted(secondSideQuestID);
+
+                if (hasNextSideQuest)
+                    manager.SetHoldPausedMainQuest(true);
+
+                if (manager.CompleteCurrentObjective(sideQuestReturnObjectiveID))
+                {
+                    Debug.Log($"{npcName}: Side quest '{sideQuestID}' completed.");
+                    if (hasNextSideQuest)
+                        startSecondSideQuestAfterDialogue = true;
+                }
+                else if (hasNextSideQuest)
+                {
+                    manager.SetHoldPausedMainQuest(false);
+                }
+            }
+
+            return;
+        }
+
+        // If the first side quest is already completed and the second side quest hasn't started yet,
+        // queue the second side quest to begin right after sideQuestCompletionLines finishes.
+        if (!string.IsNullOrWhiteSpace(sideQuestID) &&
+            manager.IsQuestCompleted(sideQuestID) &&
+            !string.IsNullOrWhiteSpace(secondSideQuestID) &&
+            !manager.IsQuestCompleted(secondSideQuestID) &&
+            (manager.ActiveQuest == null || manager.ActiveQuest.questID != secondSideQuestID))
+        {
+            startSecondSideQuestAfterDialogue = true;
             return;
         }
 
@@ -698,7 +944,15 @@ public class QuestNPCInteraction : MonoBehaviour
         if (!string.IsNullOrWhiteSpace(objectiveID))
         {
             if (manager.CompleteCurrentObjective(objectiveID))
+            {
                 Debug.Log($"{npcName}: Interaction completed.");
+
+                if (!string.IsNullOrWhiteSpace(sideQuestID) &&
+                    !manager.IsQuestCompleted(sideQuestID))
+                {
+                    manager.StartQuest(sideQuestID);
+                }
+            }
 
             return;
         }

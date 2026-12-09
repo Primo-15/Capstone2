@@ -4,6 +4,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.EventSystems;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using StarterAssets;
 
 /// <summary>
@@ -41,11 +43,26 @@ public class AcquireableItems : MonoBehaviour
     [SerializeField] private Vector3 keyHandEulerAngles = new Vector3(41.066757f, 241.34666f, 320.36475f);
     [SerializeField] private Vector3 keyHandScale = new Vector3(0.0002459862f, 0.0002459863f, 0.00024598636f);
 
+    [Header("Scavenge Highlight Materials")]
+    [SerializeField] private Material scavengeBodyMaterial;
+    [SerializeField] private Material scavengeOutlineMaterial;
+
+    [Header("Ability Activation Sounds (Assets/Prefabs/BgMusic)")]
+    [SerializeField] private AudioClip scavengeActivationSound;
+    [SerializeField] private AudioClip echolocationActivationSound;
+
+    [Header("Ability HUD Icons (Assets/Prefabs)")]
+    [SerializeField] private Texture2D scavengeIconTexture;
+    [SerializeField] private Texture2D echolocationIconTexture;
+
     private static readonly List<AcquireableItems> ActiveWorldItems = new List<AcquireableItems>();
+    private static readonly Dictionary<Mesh, Mesh> ScavengeOutlineMeshCache = new Dictionary<Mesh, Mesh>();
 
     private Collider[] cachedColliders;
     private Renderer[] cachedRenderers;
     private float spawnProtectUntil;
+    private GameObject scavengeHighlightRoot;
+    private readonly List<Renderer> scavengeHighlightRenderers = new List<Renderer>();
 
     public float PickupRange => pickupRange;
     public KeyCode PickupKey => pickupKey;
@@ -59,6 +76,19 @@ public class AcquireableItems : MonoBehaviour
     public bool CanBePickedUpNow => Time.time >= spawnProtectUntil;
 
     public static IReadOnlyList<AcquireableItems> WorldItems => ActiveWorldItems;
+    public Material ScavengeBodyMaterial => scavengeBodyMaterial;
+    public Material ScavengeOutlineMaterial => scavengeOutlineMaterial;
+    public AudioClip ScavengeActivationSound => scavengeActivationSound;
+    public AudioClip EcholocationActivationSound => echolocationActivationSound;
+    public Texture2D ScavengeIconTexture => scavengeIconTexture;
+    public Texture2D EcholocationIconTexture => echolocationIconTexture;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetAcquireableStatics()
+    {
+        ActiveWorldItems.Clear();
+        ScavengeOutlineMeshCache.Clear();
+    }
 
 #if UNITY_EDITOR
     private void OnValidate()
@@ -77,12 +107,42 @@ public class AcquireableItems : MonoBehaviour
         {
             keyIcon = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Prefabs/Key_CutOut.png");
         }
+
+        if (scavengeBodyMaterial == null)
+        {
+            scavengeBodyMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ScavengeStoneBody.mat");
+        }
+
+        if (scavengeOutlineMaterial == null)
+        {
+            scavengeOutlineMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ScavengeStoneOutline.mat");
+        }
+
+        if (scavengeActivationSound == null)
+        {
+            scavengeActivationSound = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Prefabs/BgMusic/ScavengeSound.mp3");
+        }
+
+        if (echolocationActivationSound == null)
+        {
+            echolocationActivationSound = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Prefabs/BgMusic/EcholocationSound.mp3");
+        }
+
+        if (scavengeIconTexture == null)
+        {
+            scavengeIconTexture = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Prefabs/ScavengeIcon.png");
+        }
+
+        if (echolocationIconTexture == null)
+        {
+            echolocationIconTexture = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Prefabs/EcholocationIcon.png");
+        }
     }
 #endif
 
     private void Awake()
     {
-        if (!IsM5Scene())
+        if (!IsScavengeSupportedScene(gameObject.scene))
             return;
 
         if (string.IsNullOrWhiteSpace(ItemName))
@@ -94,50 +154,83 @@ public class AcquireableItems : MonoBehaviour
             ItemName = NormalizeItemName(ItemName);
         }
 
-        // Reference KeyPickup settings if present on the Key object, and disable KeyPickup so AcquireableItems handles it
-        KeyPickup existingKeyPickup = GetComponent<KeyPickup>();
-        if (existingKeyPickup != null)
+        // In M4, stones are strictly visual guidance only (never collectible, no pickup collider/hotbar registration).
+        if (IsM5Scene() && gameObject.scene.name == "M5")
         {
-            handBone = existingKeyPickup.HandBone;
-            keyHandPosition = existingKeyPickup.CarryPosition;
-            keyHandEulerAngles = existingKeyPickup.CarryEulerAngles;
-            keyHandScale = existingKeyPickup.CarryScale;
-            existingKeyPickup.enabled = false;
+            // Reference KeyPickup settings if present on the Key object in M5, and disable KeyPickup so AcquireableItems handles it
+            KeyPickup existingKeyPickup = GetComponent<KeyPickup>();
+            if (existingKeyPickup != null)
+            {
+                handBone = existingKeyPickup.HandBone;
+                keyHandPosition = existingKeyPickup.CarryPosition;
+                keyHandEulerAngles = existingKeyPickup.CarryEulerAngles;
+                keyHandScale = existingKeyPickup.CarryScale;
+                existingKeyPickup.enabled = false;
+            }
+
+            EnsureColliderExists();
+            RefreshCaches();
+
+            M5HotbarController controller = M5HotbarController.EnsureInstance();
+            if (controller != null)
+            {
+                controller.RegisterItemConfiguration(this);
+            }
+        }
+        else
+        {
+            RefreshCaches();
         }
 
-        EnsureColliderExists();
-        RefreshCaches();
-
-        M5HotbarController controller = M5HotbarController.EnsureInstance();
-        if (controller != null)
+        ScavengeAbilityController scavenge = ScavengeAbilityController.EnsureInstance();
+        if (scavenge != null)
         {
-            controller.RegisterItemConfiguration(this);
+            scavenge.RegisterAcquireableItem(this);
         }
     }
 
     private void Start()
     {
-        if (!IsM5Scene())
+        if (!IsScavengeSupportedScene(gameObject.scene))
             return;
 
-        M5HotbarController controller = M5HotbarController.EnsureInstance();
-        if (controller != null)
+        if (IsM5Scene() && gameObject.scene.name == "M5")
         {
-            controller.RegisterItemConfiguration(this);
+            M5HotbarController controller = M5HotbarController.EnsureInstance();
+            if (controller != null)
+            {
+                controller.RegisterItemConfiguration(this);
+            }
+        }
+
+        ScavengeAbilityController scavenge = ScavengeAbilityController.EnsureInstance();
+        if (scavenge != null)
+        {
+            scavenge.RegisterAcquireableItem(this);
         }
     }
 
     private void OnEnable()
     {
-        if (!ActiveWorldItems.Contains(this))
+        // Only register as a collectible world item in M5; M4 stones are visual-only.
+        if (gameObject.scene.IsValid() && gameObject.scene.name == "M5")
         {
-            ActiveWorldItems.Add(this);
+            if (!ActiveWorldItems.Contains(this))
+            {
+                ActiveWorldItems.Add(this);
+            }
+        }
+
+        if (ScavengeAbilityController.Instance != null && ScavengeAbilityController.IsScavengeActive)
+        {
+            ScavengeAbilityController.Instance.RefreshSingleItemHighlight(this);
         }
     }
 
     private void OnDisable()
     {
         ActiveWorldItems.Remove(this);
+        SetScavengeHighlightActive(false, null, null);
     }
 
     private void OnDestroy()
@@ -230,7 +323,254 @@ public class AcquireableItems : MonoBehaviour
     public void RefreshCaches()
     {
         cachedColliders = GetComponentsInChildren<Collider>(true);
-        cachedRenderers = GetComponentsInChildren<Renderer>(true);
+
+        Renderer[] allRenderers = GetComponentsInChildren<Renderer>(true);
+        List<Renderer> filtered = new List<Renderer>(allRenderers.Length);
+        for (int i = 0; i < allRenderers.Length; i++)
+        {
+            Renderer r = allRenderers[i];
+            if (r == null)
+                continue;
+
+            if (r.gameObject.layer == ScavengeAbilityController.HighlightLayer ||
+                r.gameObject.name.StartsWith("ScavengeHighlight_", StringComparison.Ordinal) ||
+                r.gameObject.name.StartsWith("EcholocationHighlight_", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            filtered.Add(r);
+        }
+
+        cachedRenderers = filtered.ToArray();
+    }
+
+    /// <summary>
+    /// Returns true for stones that should be highlighted by Scavenge:
+    /// - In M5: active collectible world stones ("Rock" / "Stone"), excluding keys, templates, and held visuals.
+    /// - In M4: active world stones ("Rock" / "Stone") even when AcquireableItems.enabled is false (visual-only guidance).
+    /// </summary>
+    public bool IsScavengeHighlightableStone()
+    {
+        if (!gameObject.activeInHierarchy || !gameObject.scene.IsValid())
+            return false;
+
+        string sceneName = gameObject.scene.name;
+        if (sceneName == "M5")
+        {
+            if (!isActiveAndEnabled)
+                return false;
+        }
+        else if (sceneName != "M4")
+        {
+            return false;
+        }
+
+        if (!string.Equals(GetResolvedItemName(), "Rock", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        // Exclude inactive item templates or player-held visuals attached under an Animator
+        Transform current = transform.parent;
+        while (current != null)
+        {
+            if (string.Equals(current.name, "M5_ItemTemplates", StringComparison.Ordinal))
+                return false;
+            current = current.parent;
+        }
+
+        if (GetComponentInParent<Animator>() != null)
+            return false;
+
+        return true;
+    }
+
+    public bool IsCollectibleStone()
+    {
+        return gameObject.scene.IsValid() &&
+               gameObject.scene.name == "M5" &&
+               isActiveAndEnabled &&
+               IsScavengeHighlightableStone();
+    }
+
+    public void SetScavengeHighlightActive(bool active, Material fallbackBodyMat, Material fallbackOutlineMat)
+    {
+        if (!active || !IsScavengeHighlightableStone())
+        {
+            if (scavengeHighlightRoot != null && scavengeHighlightRoot.activeSelf)
+                scavengeHighlightRoot.SetActive(false);
+
+            for (int i = 0; i < scavengeHighlightRenderers.Count; i++)
+            {
+                if (scavengeHighlightRenderers[i] != null)
+                    scavengeHighlightRenderers[i].enabled = false;
+            }
+            return;
+        }
+
+        EnsureScavengeHighlightBuild(fallbackBodyMat, fallbackOutlineMat);
+
+        if (scavengeHighlightRoot != null && !scavengeHighlightRoot.activeSelf)
+            scavengeHighlightRoot.SetActive(true);
+
+        for (int i = 0; i < scavengeHighlightRenderers.Count; i++)
+        {
+            if (scavengeHighlightRenderers[i] != null)
+                scavengeHighlightRenderers[i].enabled = true;
+        }
+    }
+
+    private void EnsureScavengeHighlightBuild(Material fallbackBodyMat, Material fallbackOutlineMat)
+    {
+        if (scavengeHighlightRoot != null && scavengeHighlightRenderers.Count > 0)
+            return;
+
+        Material bodyMat = scavengeBodyMaterial != null ? scavengeBodyMaterial : fallbackBodyMat;
+        Material outlineMat = scavengeOutlineMaterial != null ? scavengeOutlineMaterial : fallbackOutlineMat;
+        if (bodyMat == null && outlineMat == null)
+            return;
+
+        if (cachedRenderers == null || cachedRenderers.Length == 0)
+            RefreshCaches();
+
+        if (cachedRenderers == null || cachedRenderers.Length == 0)
+            return;
+
+        if (scavengeHighlightRoot == null)
+        {
+            Transform existingRoot = transform.Find("ScavengeHighlight_Root");
+            if (existingRoot != null)
+                Destroy(existingRoot.gameObject);
+
+            scavengeHighlightRoot = new GameObject("ScavengeHighlight_Root");
+            scavengeHighlightRoot.layer = ScavengeAbilityController.HighlightLayer;
+            scavengeHighlightRoot.transform.SetParent(transform, false);
+        }
+
+        scavengeHighlightRenderers.Clear();
+
+        for (int i = 0; i < cachedRenderers.Length; i++)
+        {
+            MeshRenderer srcRenderer = cachedRenderers[i] as MeshRenderer;
+            if (srcRenderer == null)
+                continue;
+
+            MeshFilter srcFilter = srcRenderer.GetComponent<MeshFilter>();
+            if (srcFilter == null || srcFilter.sharedMesh == null)
+                continue;
+
+            Mesh smoothMesh = GetOrBuildScavengeSmoothMesh(srcFilter.sharedMesh);
+            int subMeshCount = Mathf.Max(1, smoothMesh.subMeshCount);
+
+            if (bodyMat != null)
+            {
+                GameObject bodyObj = CreateHighlightMeshChild(
+                    "ScavengeHighlight_Body",
+                    srcRenderer.transform,
+                    smoothMesh,
+                    bodyMat,
+                    subMeshCount);
+                scavengeHighlightRenderers.Add(bodyObj.GetComponent<MeshRenderer>());
+            }
+
+            if (outlineMat != null)
+            {
+                GameObject outlineObj = CreateHighlightMeshChild(
+                    "ScavengeHighlight_Outline",
+                    srcRenderer.transform,
+                    smoothMesh,
+                    outlineMat,
+                    subMeshCount);
+                scavengeHighlightRenderers.Add(outlineObj.GetComponent<MeshRenderer>());
+            }
+        }
+    }
+
+    private GameObject CreateHighlightMeshChild(
+        string childName,
+        Transform sourceMeshTransform,
+        Mesh mesh,
+        Material mat,
+        int subMeshCount)
+    {
+        GameObject obj = new GameObject(childName);
+        obj.layer = ScavengeAbilityController.HighlightLayer;
+        obj.transform.SetParent(scavengeHighlightRoot.transform, false);
+
+        if (sourceMeshTransform != transform)
+        {
+            obj.transform.localPosition = transform.InverseTransformPoint(sourceMeshTransform.position);
+            obj.transform.localRotation = Quaternion.Inverse(transform.rotation) * sourceMeshTransform.rotation;
+
+            Vector3 parentScale = transform.lossyScale;
+            Vector3 srcScale = sourceMeshTransform.lossyScale;
+            obj.transform.localScale = new Vector3(
+                Mathf.Abs(parentScale.x) > 1e-5f ? srcScale.x / parentScale.x : 1f,
+                Mathf.Abs(parentScale.y) > 1e-5f ? srcScale.y / parentScale.y : 1f,
+                Mathf.Abs(parentScale.z) > 1e-5f ? srcScale.z / parentScale.z : 1f);
+        }
+
+        MeshFilter mf = obj.AddComponent<MeshFilter>();
+        mf.sharedMesh = mesh;
+
+        MeshRenderer mr = obj.AddComponent<MeshRenderer>();
+        Material[] mats = new Material[subMeshCount];
+        for (int m = 0; m < subMeshCount; m++)
+            mats[m] = mat;
+
+        mr.sharedMaterials = mats;
+        mr.shadowCastingMode = ShadowCastingMode.Off;
+        mr.receiveShadows = false;
+        mr.lightProbeUsage = LightProbeUsage.Off;
+        mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        mr.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+
+        return obj;
+    }
+
+    private static Mesh GetOrBuildScavengeSmoothMesh(Mesh source)
+    {
+        if (source == null)
+            return null;
+
+        if (ScavengeOutlineMeshCache.TryGetValue(source, out Mesh cached) && cached != null)
+            return cached;
+
+        if (!source.isReadable)
+        {
+            ScavengeOutlineMeshCache[source] = source;
+            return source;
+        }
+
+        Vector3[] vertices = source.vertices;
+        Vector3[] normals = source.normals;
+        if (normals == null || normals.Length != vertices.Length)
+        {
+            ScavengeOutlineMeshCache[source] = source;
+            return source;
+        }
+
+        const float quantize = 10000f;
+        Dictionary<Vector3Int, Vector3> normalSums = new Dictionary<Vector3Int, Vector3>(vertices.Length);
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            Vector3Int key = Vector3Int.RoundToInt(vertices[i] * quantize);
+            normalSums.TryGetValue(key, out Vector3 sum);
+            normalSums[key] = sum + normals[i];
+        }
+
+        Vector3[] smoothNormals = new Vector3[vertices.Length];
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            Vector3 s = normalSums[Vector3Int.RoundToInt(vertices[i] * quantize)];
+            smoothNormals[i] = s.sqrMagnitude > 1e-8f ? s.normalized : normals[i];
+        }
+
+        Mesh clone = Instantiate(source);
+        clone.name = source.name + "_ScavengeOutline";
+        clone.SetUVs(3, smoothNormals);
+
+        ScavengeOutlineMeshCache[source] = clone;
+        return clone;
     }
 
     public Vector3 GetWorldInteractionCenter()
@@ -280,6 +620,15 @@ public class AcquireableItems : MonoBehaviour
     {
         Scene active = SceneManager.GetActiveScene();
         return active.IsValid() && active.name == "M5";
+    }
+
+    public static bool IsScavengeSupportedScene(Scene scene)
+    {
+        if (scene.IsValid() && (scene.name == "M4" || scene.name == "M5"))
+            return true;
+
+        Scene active = SceneManager.GetActiveScene();
+        return active.IsValid() && (active.name == "M4" || active.name == "M5");
     }
 }
 
@@ -544,6 +893,8 @@ public class M5HotbarController : MonoBehaviour
             if (kps[i] != null)
                 Destroy(kps[i]);
         }
+
+        StripScavengeHighlightChildren(clone);
 
         AcquireableItems acq = clone.GetComponent<AcquireableItems>();
         if (acq == null)
@@ -937,6 +1288,8 @@ public class M5HotbarController : MonoBehaviour
 
         GameObject visual = Instantiate(template, leftHandBone, false);
         visual.name = "LeftHand_" + itemName;
+
+        StripScavengeHighlightChildren(visual);
 
         // Strip interactive/physics components so the held visual never interferes with physics or pickup
         MonoBehaviour[] scripts = visual.GetComponentsInChildren<MonoBehaviour>(true);
@@ -1456,6 +1809,12 @@ public class M5HotbarController : MonoBehaviour
         {
             if (renderers[i] != null)
             {
+                if (renderers[i].gameObject.layer == ScavengeAbilityController.HighlightLayer ||
+                    renderers[i].gameObject.name.StartsWith("ScavengeHighlight_", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
                 renderers[i].enabled = true;
                 if (!hasBounds)
                 {
@@ -2051,6 +2410,27 @@ public class M5HotbarController : MonoBehaviour
         }
     }
 
+    private static void StripScavengeHighlightChildren(GameObject root)
+    {
+        if (root == null)
+            return;
+
+        Transform[] all = root.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < all.Length; i++)
+        {
+            Transform t = all[i];
+            if (t == null || t == root.transform)
+                continue;
+
+            if (t.gameObject.layer == ScavengeAbilityController.HighlightLayer ||
+                t.name.StartsWith("ScavengeHighlight_", StringComparison.Ordinal) ||
+                t.name.StartsWith("EcholocationHighlight_", StringComparison.Ordinal))
+            {
+                Destroy(t.gameObject);
+            }
+        }
+    }
+
     private void UpdateStatusToast()
     {
         if (statusToastTimer > 0f)
@@ -2133,5 +2513,819 @@ public class ThrownRockImpact : MonoBehaviour
 
         hasTriggeredDistraction = true;
         GuardPatrol.NotifyThrownRockLanded(landingPosition, distractionRadius, investigateDuration);
+    }
+}
+
+/// <summary>
+/// Manages the Scavenge player ability across Scene M4 and Scene M5:
+/// - Unlocks permanently once "joselina_mushroom_quest" is completed in M4 (persisting into M5).
+/// - Activates for 5 seconds when pressing key [V].
+/// - Applies a full-world black-and-white / grayscale effect on the base camera while rendering
+///   designated stones in M4 (visual-only) and collectible stones in M5 in vivid see-through blue
+///   on a post-processing-exempt URP overlay camera (shared cleanly with Echolocation in M5).
+///   (Scavenge now keeps original colors with a subtle blue tint; Echolocation uses a dark/desaturated volume.)
+/// </summary>
+public class ScavengeAbilityController : MonoBehaviour
+{
+    public const string UnlockQuestID = "joselina_mushroom_quest";
+    public const string UnlockedPrefKey = "Scavenge_AbilityUnlocked";
+    public const KeyCode ScavengeKey = KeyCode.V;
+    public const float DefaultDurationSeconds = 5.0f;
+    public const int HighlightLayer = 29;
+
+    private static ScavengeAbilityController instance;
+    private static bool sceneHookRegistered;
+    private static bool unlockedInSessionOrSave;
+
+    public static ScavengeAbilityController Instance => instance;
+    public static bool IsScavengeActive => instance != null && instance.isActive;
+    public bool IsAnyVisionEffectActive => isActive || EcholocationAbilityController.IsEcholocationActive;
+
+    private bool isActive;
+    private float remainingDuration;
+    private QuestManager subscribedQuestManager;
+    private readonly List<AcquireableItems> highlightedStones = new List<AcquireableItems>();
+
+    // Materials for stone highlights
+    private Material sharedBodyMaterial;
+    private Material sharedOutlineMaterial;
+    private Material runtimeBodyMaterial;
+    private Material runtimeOutlineMaterial;
+
+    // Ability activation audio (Assets/Prefabs/BgMusic/ScavengeSound.mp3)
+    private AudioClip scavengeSoundClip;
+    private AudioClip echolocationSoundClip;
+    private AudioSource activationAudioSource;
+
+    public AudioClip EcholocationSoundClip => echolocationSoundClip;
+
+    // Ability HUD icons (Assets/Prefabs/ScavengeIcon.png / EcholocationIcon.png), serialized via Stone.prefab.
+    private Texture2D scavengeIconTexture;
+    private Texture2D echolocationIconTexture;
+    public Texture2D ScavengeIconTexture => scavengeIconTexture;
+    public Texture2D EcholocationIconTexture => echolocationIconTexture;
+
+    // Grayscale Volume + Overlay Camera state
+    private Volume grayscaleVolume;      // Scavenge blue tint volume
+    private VolumeProfile grayscaleProfile;
+    private Volume echoVolume;           // Echolocation dark + desaturated volume
+    private VolumeProfile echoProfile;
+    private Camera configuredBaseCamera;
+    private UniversalAdditionalCameraData configuredBaseCameraData;
+    private Camera overlayCamera;
+    private int savedBaseCullingMask;
+    private LayerMask savedBaseVolumeMask;
+    private bool savedBaseRenderPostProcessing;
+    private bool cameraBaseStateSaved;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        instance = null;
+        sceneHookRegistered = false;
+        unlockedInSessionOrSave = false;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void InitializeOnSceneLoad()
+    {
+        unlockedInSessionOrSave = PlayerPrefs.GetInt(UnlockedPrefKey, 0) == 1;
+
+        if (!sceneHookRegistered)
+        {
+            sceneHookRegistered = true;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        HandleSceneEntry(SceneManager.GetActiveScene());
+    }
+
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (mode == LoadSceneMode.Additive)
+            return;
+
+        HandleSceneEntry(scene);
+    }
+
+    private static void HandleSceneEntry(Scene scene)
+    {
+        if (!scene.IsValid())
+            return;
+
+        // Starting a brand-new story playthrough from M1 resets persistent ability progression.
+        if (scene.name == "M1" && !SaveSystem.IsChapterReplayMode && !SaveSystem.HasSave())
+        {
+            ResetUnlockState();
+            return;
+        }
+
+        if (scene.name == "M4" || scene.name == "M5")
+        {
+            EnsureInstance();
+        }
+    }
+
+    public static void UnlockScavenge()
+    {
+        unlockedInSessionOrSave = true;
+        if (PlayerPrefs.GetInt(UnlockedPrefKey, 0) != 1)
+        {
+            PlayerPrefs.SetInt(UnlockedPrefKey, 1);
+            PlayerPrefs.Save();
+            Debug.Log("[Scavenge] Ability unlocked after completing Joselina_Mushroom_Quest.");
+        }
+    }
+
+    public static void ResetUnlockState()
+    {
+        unlockedInSessionOrSave = false;
+        if (PlayerPrefs.HasKey(UnlockedPrefKey))
+        {
+            PlayerPrefs.DeleteKey(UnlockedPrefKey);
+            PlayerPrefs.Save();
+        }
+
+        AbilityHUD.ResetProgress();
+
+        if (instance != null && instance.isActive)
+        {
+            instance.DeactivateScavenge();
+        }
+    }
+
+    public static ScavengeAbilityController EnsureInstance()
+    {
+        Scene active = SceneManager.GetActiveScene();
+        if (!active.IsValid() || (active.name != "M4" && active.name != "M5"))
+            return null;
+
+        if (instance != null)
+            return instance;
+
+        instance = FindFirstObjectByType<ScavengeAbilityController>();
+        if (instance != null)
+            return instance;
+
+        GameObject host = new GameObject("ScavengeAbilitySystem");
+        instance = host.AddComponent<ScavengeAbilityController>();
+        return instance;
+    }
+
+    private void Awake()
+    {
+        Scene active = SceneManager.GetActiveScene();
+        if (!active.IsValid() || (active.name != "M4" && active.name != "M5"))
+        {
+            enabled = false;
+            return;
+        }
+
+        if (instance != null && instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        instance = this;
+        unlockedInSessionOrSave = unlockedInSessionOrSave || PlayerPrefs.GetInt(UnlockedPrefKey, 0) == 1;
+
+        EnsureHighlightMaterials();
+        EnsureActivationAudio();
+        BuildGrayscaleVolume();
+    }
+
+    private void OnEnable()
+    {
+        RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
+        SyncQuestManagerSubscription();
+    }
+
+    private void Start()
+    {
+        SyncQuestManagerSubscription();
+        ScanSceneAcquireableItems();
+    }
+
+    private void OnDisable()
+    {
+        RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
+        UnsubscribeQuestManager();
+        isActive = false;
+        remainingDuration = 0f;
+        UpdateAllStoneHighlights(false);
+        if (activationAudioSource != null && activationAudioSource.isPlaying)
+            activationAudioSource.Stop();
+        if (grayscaleVolume != null)
+            grayscaleVolume.weight = 0f;
+        if (echoVolume != null)
+            echoVolume.weight = 0f;
+        ReleaseCameraSetup();
+    }
+
+    private void OnDestroy()
+    {
+        if (instance == this)
+            instance = null;
+
+        if (grayscaleProfile != null)
+            Destroy(grayscaleProfile);
+
+        if (echoProfile != null)
+            Destroy(echoProfile);
+
+        if (runtimeBodyMaterial != null)
+            Destroy(runtimeBodyMaterial);
+
+        if (runtimeOutlineMaterial != null)
+            Destroy(runtimeOutlineMaterial);
+    }
+
+    public void RegisterAcquireableItem(AcquireableItems item)
+    {
+        if (item == null)
+            return;
+
+        if (sharedBodyMaterial == null && item.ScavengeBodyMaterial != null)
+            sharedBodyMaterial = item.ScavengeBodyMaterial;
+
+        if (sharedOutlineMaterial == null && item.ScavengeOutlineMaterial != null)
+            sharedOutlineMaterial = item.ScavengeOutlineMaterial;
+
+        if (scavengeSoundClip == null && item.ScavengeActivationSound != null)
+            scavengeSoundClip = item.ScavengeActivationSound;
+
+        if (echolocationSoundClip == null && item.EcholocationActivationSound != null)
+            echolocationSoundClip = item.EcholocationActivationSound;
+
+        if (scavengeIconTexture == null && item.ScavengeIconTexture != null)
+            scavengeIconTexture = item.ScavengeIconTexture;
+
+        if (echolocationIconTexture == null && item.EcholocationIconTexture != null)
+            echolocationIconTexture = item.EcholocationIconTexture;
+
+        if (isActive)
+        {
+            RefreshSingleItemHighlight(item);
+        }
+    }
+
+    public void RefreshSingleItemHighlight(AcquireableItems item)
+    {
+        if (item == null)
+            return;
+
+        EnsureHighlightMaterials();
+        bool shouldHighlight = isActive && item.IsScavengeHighlightableStone();
+        item.SetScavengeHighlightActive(shouldHighlight, GetActiveBodyMaterial(), GetActiveOutlineMaterial());
+
+        if (shouldHighlight && !highlightedStones.Contains(item))
+        {
+            highlightedStones.Add(item);
+        }
+    }
+
+    private void ScanSceneAcquireableItems()
+    {
+        Scene activeScene = SceneManager.GetActiveScene();
+        if (!activeScene.IsValid())
+            return;
+
+        GameObject[] roots = activeScene.GetRootGameObjects();
+        for (int r = 0; r < roots.Length; r++)
+        {
+            GameObject root = roots[r];
+            if (root == null)
+                continue;
+
+            // In M4, also ensure any mesh children placed under the "Stones" root without AcquireableItems
+            // receive a disabled (visual-only) AcquireableItems marker so Scavenge highlights them too.
+            if (activeScene.name == "M4" && string.Equals(root.name, "Stones", StringComparison.OrdinalIgnoreCase))
+            {
+                for (int c = 0; c < root.transform.childCount; c++)
+                {
+                    Transform child = root.transform.GetChild(c);
+                    if (child == null || child.GetComponentInChildren<MeshRenderer>(false) == null)
+                        continue;
+
+                    AcquireableItems marker = child.GetComponent<AcquireableItems>();
+                    if (marker == null)
+                    {
+                        marker = child.gameObject.AddComponent<AcquireableItems>();
+                        marker.ItemName = "Rock";
+                        marker.enabled = false;
+                    }
+                }
+            }
+
+            // GetComponentsInChildren(false) finds all AcquireableItems on active GameObjects,
+            // including M4 visual-only stones where AcquireableItems.enabled is false.
+            AcquireableItems[] items = root.GetComponentsInChildren<AcquireableItems>(false);
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (items[i] != null)
+                    RegisterAcquireableItem(items[i]);
+            }
+        }
+    }
+
+    private void SyncQuestManagerSubscription()
+    {
+        QuestManager qm = QuestManager.Instance;
+        if (qm == subscribedQuestManager)
+        {
+            if (qm != null && qm.IsQuestCompleted(UnlockQuestID))
+                UnlockScavenge();
+            return;
+        }
+
+        UnsubscribeQuestManager();
+
+        if (qm != null)
+        {
+            subscribedQuestManager = qm;
+            subscribedQuestManager.OnQuestCompleted += HandleQuestCompleted;
+
+            if (qm.IsQuestCompleted(UnlockQuestID))
+                UnlockScavenge();
+        }
+    }
+
+    private void UnsubscribeQuestManager()
+    {
+        if (subscribedQuestManager != null)
+        {
+            subscribedQuestManager.OnQuestCompleted -= HandleQuestCompleted;
+            subscribedQuestManager = null;
+        }
+    }
+
+    private void HandleQuestCompleted(QuestData completedQuest)
+    {
+        if (completedQuest == null)
+            return;
+
+        if (string.Equals(completedQuest.questID, UnlockQuestID, StringComparison.OrdinalIgnoreCase))
+        {
+            UnlockScavenge();
+        }
+    }
+
+    public bool IsUnlockedInCurrentScene()
+    {
+        Scene active = SceneManager.GetActiveScene();
+        if (!active.IsValid())
+            return false;
+
+        QuestManager qm = QuestManager.Instance;
+        bool completedInCurrentManager = qm != null && qm.IsQuestCompleted(UnlockQuestID);
+        if (completedInCurrentManager)
+        {
+            UnlockScavenge();
+            return true;
+        }
+
+        // In M4, Scavenge unlocks upon completing Joselina_Mushroom_Quest in M4.
+        if (active.name == "M4")
+        {
+            return false;
+        }
+
+        // In M5, Scavenge remains unlocked once earned in M4 (including across M5 Try Again, Continue, and Replay).
+        if (active.name == "M5")
+        {
+            return unlockedInSessionOrSave ||
+                   PlayerPrefs.GetInt(UnlockedPrefKey, 0) == 1 ||
+                   (SaveSystem.IsChapterReplayMode && SaveSystem.IsGameCompleted());
+        }
+
+        return false;
+    }
+
+    private void Update()
+    {
+        Scene active = SceneManager.GetActiveScene();
+        if (!active.IsValid() || (active.name != "M4" && active.name != "M5"))
+        {
+            if (isActive)
+                DeactivateScavenge();
+            return;
+        }
+
+        SyncQuestManagerSubscription();
+
+        // Immediately end Scavenge if a cutscene video, scene transition, or game over screen begins.
+        if (MapVideoController.IsVideoPlaying ||
+            (GameOverScreen.Instance != null && GameOverScreen.Instance.IsGameOver) ||
+            (QuestSceneTransition.Instance != null && QuestSceneTransition.Instance.IsTransitioning))
+        {
+            if (isActive)
+                DeactivateScavenge();
+            return;
+        }
+
+        // Keep the shared grayscale + overlay camera synced whenever either Scavenge or Echolocation is active.
+        if (IsAnyVisionEffectActive && Camera.main != null && Camera.main != configuredBaseCamera)
+        {
+            EnsureCameraSetup();
+            ApplyCameraScavengeState(true);
+        }
+
+        // Count down active 5-second Scavenge duration during active gameplay time.
+        if (isActive)
+        {
+            remainingDuration -= Time.deltaTime;
+            if (remainingDuration <= 0f)
+            {
+                // The 10-second cooldown only starts once the active duration has fully ended.
+                DeactivateScavenge();
+                AbilityCooldowns.Begin(AbilityKind.Scavenge);
+                return;
+            }
+        }
+
+        // Do not trigger new activations while paused, in dialogue, or viewing tooltips/disclaimers.
+        if (Time.timeScale <= 0.0001f ||
+            QuestNPCInteraction.IsInDialogue ||
+            M1DisclaimerUI.IsDisclaimerOpen ||
+            PlayerStatsHUD.IsTooltipOpen)
+        {
+            return;
+        }
+
+        if (Input.GetKeyDown(ScavengeKey) && IsUnlockedInCurrentScene())
+        {
+            // Cannot activate Scavenge while already active, on cooldown, or while Echolocation is active.
+            if (!isActive &&
+                !EcholocationAbilityController.IsEcholocationActive &&
+                !AbilityCooldowns.IsOnCooldown(AbilityKind.Scavenge))
+            {
+                ActivateScavenge();
+            }
+        }
+    }
+
+    public void ActivateScavenge()
+    {
+        if (isActive ||
+            EcholocationAbilityController.IsEcholocationActive ||
+            AbilityCooldowns.IsOnCooldown(AbilityKind.Scavenge))
+            return;
+
+        EnsureHighlightMaterials();
+        EnsureActivationAudio();
+
+        isActive = true;
+        remainingDuration = DefaultDurationSeconds;
+
+        RefreshSharedVisionState();
+        UpdateAllStoneHighlights(true);
+        PlayScavengeActivationSound();
+    }
+
+    private void EnsureActivationAudio()
+    {
+#if UNITY_EDITOR
+        if (scavengeSoundClip == null)
+            scavengeSoundClip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Prefabs/BgMusic/ScavengeSound.mp3");
+        if (echolocationSoundClip == null)
+            echolocationSoundClip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Prefabs/BgMusic/EcholocationSound.mp3");
+#endif
+
+        if (activationAudioSource == null)
+        {
+            activationAudioSource = gameObject.GetComponent<AudioSource>();
+            if (activationAudioSource == null)
+                activationAudioSource = gameObject.AddComponent<AudioSource>();
+
+            activationAudioSource.playOnAwake = false;
+            activationAudioSource.loop = false;
+            activationAudioSource.spatialBlend = 0f;
+        }
+    }
+
+    private void PlayScavengeActivationSound()
+    {
+        EnsureActivationAudio();
+        if (scavengeSoundClip == null || activationAudioSource == null)
+            return;
+
+        activationAudioSource.Stop();
+        activationAudioSource.volume = MenuSettings.ComputeSfxVolume(1f);
+        activationAudioSource.clip = scavengeSoundClip;
+        activationAudioSource.Play();
+    }
+
+    public void DeactivateScavenge()
+    {
+        isActive = false;
+        remainingDuration = 0f;
+
+        UpdateAllStoneHighlights(false);
+        RefreshSharedVisionState();
+    }
+
+    public void RefreshSharedVisionState()
+    {
+        bool echo = EcholocationAbilityController.IsEcholocationActive;
+
+        if (isActive || echo)
+        {
+            BuildGrayscaleVolume();
+            EnsureCameraSetup();
+            ApplyCameraScavengeState(true);
+
+            if (grayscaleVolume != null)
+                grayscaleVolume.weight = isActive ? 1f : 0f;
+            if (echoVolume != null)
+                echoVolume.weight = echo ? 1f : 0f;
+        }
+        else
+        {
+            if (grayscaleVolume != null)
+                grayscaleVolume.weight = 0f;
+            if (echoVolume != null)
+                echoVolume.weight = 0f;
+
+            ApplyCameraScavengeState(false);
+        }
+    }
+
+    private void UpdateAllStoneHighlights(bool active)
+    {
+        if (!active)
+        {
+            for (int i = 0; i < highlightedStones.Count; i++)
+            {
+                if (highlightedStones[i] != null)
+                    highlightedStones[i].SetScavengeHighlightActive(false, null, null);
+            }
+            highlightedStones.Clear();
+
+            IReadOnlyList<AcquireableItems> worldItems = AcquireableItems.WorldItems;
+            for (int i = 0; i < worldItems.Count; i++)
+            {
+                if (worldItems[i] != null)
+                    worldItems[i].SetScavengeHighlightActive(false, null, null);
+            }
+            return;
+        }
+
+        highlightedStones.Clear();
+        Material bodyMat = GetActiveBodyMaterial();
+        Material outlineMat = GetActiveOutlineMaterial();
+
+        Scene activeScene = SceneManager.GetActiveScene();
+        if (!activeScene.IsValid())
+            return;
+
+        ScanSceneAcquireableItems();
+
+        GameObject[] roots = activeScene.GetRootGameObjects();
+        for (int r = 0; r < roots.Length; r++)
+        {
+            GameObject root = roots[r];
+            if (root == null)
+                continue;
+
+            AcquireableItems[] items = root.GetComponentsInChildren<AcquireableItems>(false);
+            for (int i = 0; i < items.Length; i++)
+            {
+                AcquireableItems item = items[i];
+                if (item == null)
+                    continue;
+
+                bool highlightThis = item.IsScavengeHighlightableStone();
+                item.SetScavengeHighlightActive(highlightThis, bodyMat, outlineMat);
+
+                if (highlightThis && !highlightedStones.Contains(item))
+                {
+                    highlightedStones.Add(item);
+                }
+            }
+        }
+    }
+
+    private void EnsureHighlightMaterials()
+    {
+#if UNITY_EDITOR
+        if (sharedBodyMaterial == null)
+            sharedBodyMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ScavengeStoneBody.mat");
+        if (sharedOutlineMaterial == null)
+            sharedOutlineMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ScavengeStoneOutline.mat");
+#endif
+
+        if (sharedBodyMaterial == null && runtimeBodyMaterial == null)
+        {
+            Shader bodyShader = Shader.Find("Ligaya/ScavengeStoneBody");
+            if (bodyShader != null)
+            {
+                runtimeBodyMaterial = new Material(bodyShader) { name = "ScavengeStoneBody (Runtime)" };
+                runtimeBodyMaterial.SetColor("_CoreColor", new Color(0.08f, 0.42f, 0.98f, 0.38f));
+                runtimeBodyMaterial.SetColor("_RimColor", new Color(0.20f, 0.65f, 1.0f, 0.94f));
+                runtimeBodyMaterial.SetFloat("_RimPower", 2.0f);
+                runtimeBodyMaterial.SetFloat("_PulseSpeed", 4.5f);
+                runtimeBodyMaterial.SetFloat("_PulseAmount", 0.08f);
+            }
+        }
+
+        if (sharedOutlineMaterial == null && runtimeOutlineMaterial == null)
+        {
+            Shader outlineShader = Shader.Find("Ligaya/ScavengeStoneOutline");
+            if (outlineShader != null)
+            {
+                runtimeOutlineMaterial = new Material(outlineShader) { name = "ScavengeStoneOutline (Runtime)" };
+                runtimeOutlineMaterial.SetColor("_OutlineColor", new Color(0.12f, 0.56f, 1.0f, 0.98f));
+                runtimeOutlineMaterial.SetFloat("_OutlineWidth", 3.0f);
+            }
+        }
+    }
+
+    private Material GetActiveBodyMaterial()
+    {
+        return sharedBodyMaterial != null ? sharedBodyMaterial : runtimeBodyMaterial;
+    }
+
+    private Material GetActiveOutlineMaterial()
+    {
+        return sharedOutlineMaterial != null ? sharedOutlineMaterial : runtimeOutlineMaterial;
+    }
+
+    private void BuildGrayscaleVolume()
+    {
+        // Scavenge: keeps the world's original colors and only adds a subtle blue tint.
+        if (grayscaleVolume == null)
+        {
+            GameObject volObj = new GameObject("ScavengeBlueTintVolume");
+            volObj.layer = HighlightLayer;
+            volObj.transform.SetParent(transform, false);
+
+            grayscaleProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+            grayscaleProfile.name = "ScavengeBlueTintProfile";
+
+            ColorAdjustments tint = grayscaleProfile.Add<ColorAdjustments>(false);
+            tint.active = true;
+            tint.colorFilter.overrideState = true;
+            tint.colorFilter.value = new Color(0.76f, 0.88f, 1.0f, 1f);
+
+            grayscaleVolume = volObj.AddComponent<Volume>();
+            grayscaleVolume.isGlobal = true;
+            grayscaleVolume.priority = 500f;
+            grayscaleVolume.weight = 0f;
+            grayscaleVolume.sharedProfile = grayscaleProfile;
+        }
+
+        // Echolocation: darker and desaturated (colors muted, not removed; still navigable).
+        if (echoVolume == null)
+        {
+            GameObject volObj = new GameObject("EcholocationDarkDesaturatedVolume");
+            volObj.layer = HighlightLayer;
+            volObj.transform.SetParent(transform, false);
+
+            echoProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+            echoProfile.name = "EcholocationDarkDesaturatedProfile";
+
+            ColorAdjustments dark = echoProfile.Add<ColorAdjustments>(false);
+            dark.active = true;
+            dark.postExposure.overrideState = true;
+            dark.postExposure.value = -0.85f;
+            dark.saturation.overrideState = true;
+            dark.saturation.value = -55f;
+            dark.contrast.overrideState = true;
+            dark.contrast.value = 8f;
+
+            echoVolume = volObj.AddComponent<Volume>();
+            echoVolume.isGlobal = true;
+            echoVolume.priority = 501f;
+            echoVolume.weight = 0f;
+            echoVolume.sharedProfile = echoProfile;
+        }
+    }
+
+    private void EnsureCameraSetup()
+    {
+        Camera mainCam = Camera.main;
+        if (mainCam == null)
+            return;
+
+        if (configuredBaseCamera == mainCam && overlayCamera != null)
+            return;
+
+        ReleaseCameraSetup();
+
+        configuredBaseCamera = mainCam;
+        configuredBaseCameraData = mainCam.GetComponent<UniversalAdditionalCameraData>();
+        if (configuredBaseCameraData == null)
+            configuredBaseCameraData = mainCam.gameObject.AddComponent<UniversalAdditionalCameraData>();
+
+        savedBaseCullingMask = configuredBaseCamera.cullingMask;
+        savedBaseVolumeMask = configuredBaseCameraData.volumeLayerMask;
+        savedBaseRenderPostProcessing = configuredBaseCameraData.renderPostProcessing;
+        cameraBaseStateSaved = true;
+
+        // Prevent the grayscale base camera from rendering the stone highlight layer.
+        configuredBaseCamera.cullingMask = savedBaseCullingMask & ~(1 << HighlightLayer);
+
+        // Create child URP Overlay camera with post-processing OFF and depth clear ON
+        // so collectible stones render in vivid see-through red on top of the grayscale world.
+        GameObject overlayObj = new GameObject("ScavengeStoneOverlayCamera");
+        overlayObj.transform.SetParent(configuredBaseCamera.transform, false);
+        overlayObj.transform.localPosition = Vector3.zero;
+        overlayObj.transform.localRotation = Quaternion.identity;
+        overlayObj.transform.localScale = Vector3.one;
+
+        overlayCamera = overlayObj.AddComponent<Camera>();
+        overlayCamera.CopyFrom(configuredBaseCamera);
+        overlayCamera.cullingMask = 1 << HighlightLayer;
+        overlayCamera.clearFlags = CameraClearFlags.Depth;
+        overlayCamera.useOcclusionCulling = false;
+        overlayCamera.farClipPlane = Mathf.Max(configuredBaseCamera.farClipPlane, 500f);
+        overlayCamera.enabled = false;
+
+        UniversalAdditionalCameraData overlayData = overlayObj.GetComponent<UniversalAdditionalCameraData>();
+        if (overlayData == null)
+            overlayData = overlayObj.AddComponent<UniversalAdditionalCameraData>();
+
+        overlayData.renderType = CameraRenderType.Overlay;
+        overlayData.renderPostProcessing = false;
+        overlayData.renderShadows = false;
+
+        if (!configuredBaseCameraData.cameraStack.Contains(overlayCamera))
+        {
+            configuredBaseCameraData.cameraStack.Add(overlayCamera);
+        }
+    }
+
+    private void ApplyCameraScavengeState(bool active)
+    {
+        if (configuredBaseCamera == null || configuredBaseCameraData == null || !cameraBaseStateSaved)
+            return;
+
+        if (active)
+        {
+            configuredBaseCamera.cullingMask = savedBaseCullingMask & ~(1 << HighlightLayer);
+            configuredBaseCameraData.renderPostProcessing = true;
+            configuredBaseCameraData.volumeLayerMask = savedBaseRenderPostProcessing
+                ? (LayerMask)(savedBaseVolumeMask.value | (1 << HighlightLayer))
+                : (LayerMask)(1 << HighlightLayer);
+
+            if (overlayCamera != null)
+            {
+                SyncOverlayProjection(configuredBaseCamera, overlayCamera);
+                overlayCamera.enabled = true;
+            }
+        }
+        else
+        {
+            if (overlayCamera != null)
+                overlayCamera.enabled = false;
+
+            configuredBaseCamera.cullingMask = savedBaseCullingMask;
+            configuredBaseCameraData.volumeLayerMask = savedBaseVolumeMask;
+            configuredBaseCameraData.renderPostProcessing = savedBaseRenderPostProcessing;
+        }
+    }
+
+    private void ReleaseCameraSetup()
+    {
+        if (configuredBaseCamera != null && configuredBaseCameraData != null && cameraBaseStateSaved)
+        {
+            if (overlayCamera != null)
+                configuredBaseCameraData.cameraStack.Remove(overlayCamera);
+
+            configuredBaseCamera.cullingMask = savedBaseCullingMask;
+            configuredBaseCameraData.volumeLayerMask = savedBaseVolumeMask;
+            configuredBaseCameraData.renderPostProcessing = savedBaseRenderPostProcessing;
+        }
+
+        if (overlayCamera != null)
+        {
+            Destroy(overlayCamera.gameObject);
+            overlayCamera = null;
+        }
+
+        configuredBaseCamera = null;
+        configuredBaseCameraData = null;
+        cameraBaseStateSaved = false;
+    }
+
+    private void OnBeginCameraRendering(ScriptableRenderContext context, Camera cam)
+    {
+        if (!IsAnyVisionEffectActive || cam == null || cam != configuredBaseCamera || overlayCamera == null)
+            return;
+
+        SyncOverlayProjection(cam, overlayCamera);
+    }
+
+    private static void SyncOverlayProjection(Camera baseCam, Camera targetOverlay)
+    {
+        if (baseCam == null || targetOverlay == null)
+            return;
+
+        targetOverlay.fieldOfView = baseCam.fieldOfView;
+        targetOverlay.nearClipPlane = baseCam.nearClipPlane;
+        targetOverlay.farClipPlane = Mathf.Max(baseCam.farClipPlane, 500f);
+        targetOverlay.orthographic = baseCam.orthographic;
+        targetOverlay.orthographicSize = baseCam.orthographicSize;
     }
 }

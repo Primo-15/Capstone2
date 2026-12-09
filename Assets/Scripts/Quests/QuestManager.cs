@@ -24,14 +24,25 @@ public class QuestManager : MonoBehaviour
     private int currentObjectiveIndex;
     private int currentObjectiveProgress;
 
+    // Stores a Main Quest that is temporarily paused while a Side Quest is active.
+    private QuestData pausedMainQuest;
+    private int pausedObjectiveIndex;
+    private int pausedObjectiveProgress;
+    private bool holdPausedMainQuest;
+
     public event Action<QuestData, int> OnObjectiveChanged;
     public event Action<QuestData> OnQuestStarted;
     public event Action<QuestData> OnQuestCompleted;
     public event Action<QuestData, int, int> OnObjectiveProgressChanged;
+    public event Action OnQuestReset;
 
     public QuestData ActiveQuest => activeQuest;
     public int CurrentObjectiveIndex => currentObjectiveIndex;
     public int CurrentObjectiveProgress => currentObjectiveProgress;
+    public QuestData PausedMainQuest => pausedMainQuest;
+    public int PausedObjectiveIndex => pausedObjectiveIndex;
+    public int PausedObjectiveProgress => pausedObjectiveProgress;
+    public bool IsMainQuestPaused => pausedMainQuest != null;
     public QuestData[] AvailableQuests => availableQuests;
 
     private void Awake()
@@ -93,6 +104,13 @@ public class QuestManager : MonoBehaviour
             ResetProgress();
 
             Debug.Log("New map loaded. Quest progress reset.");
+            return;
+        }
+
+        // Fresh scene reload (e.g. Try Again in M5) starts the map's quests from the beginning
+        if (scene.name == "M5" && !loadedByContinue && SaveSystem.Pending == null)
+        {
+            ResetProgress();
         }
     }
 
@@ -164,6 +182,14 @@ public class QuestManager : MonoBehaviour
             activeQuest = null;
             currentObjectiveIndex = 0;
             currentObjectiveProgress = 0;
+        }
+
+        if (pausedMainQuest != null && !questDatabase.ContainsKey(pausedMainQuest.questID))
+        {
+            pausedMainQuest = null;
+            pausedObjectiveIndex = 0;
+            pausedObjectiveProgress = 0;
+            holdPausedMainQuest = false;
         }
     }
 
@@ -259,6 +285,10 @@ public class QuestManager : MonoBehaviour
         activeQuest = null;
         currentObjectiveIndex = 0;
         currentObjectiveProgress = 0;
+        pausedMainQuest = null;
+        pausedObjectiveIndex = 0;
+        pausedObjectiveProgress = 0;
+        holdPausedMainQuest = false;
 
         SaveSystem.Pending = null;
 
@@ -274,22 +304,19 @@ public class QuestManager : MonoBehaviour
         activeQuest = null;
         currentObjectiveIndex = 0;
         currentObjectiveProgress = 0;
+        pausedMainQuest = null;
+        pausedObjectiveIndex = 0;
+        pausedObjectiveProgress = 0;
+        holdPausedMainQuest = false;
 
         Debug.Log("Quest progress reset.");
+        OnQuestReset?.Invoke();
     }
 
     // ---------- Quest logic ----------
 
     public bool StartQuest(string questID)
     {
-        if (activeQuest != null)
-        {
-            Debug.LogWarning(
-                "Finish the active quest before starting another."
-            );
-            return false;
-        }
-
         if (!questDatabase.TryGetValue(
             questID, out QuestData quest))
         {
@@ -328,9 +355,38 @@ public class QuestManager : MonoBehaviour
             return false;
         }
 
+        if (activeQuest != null)
+        {
+            // Allow a Side Quest to temporarily pause the currently active Main Quest.
+            if (quest.questType == QuestType.Side &&
+                activeQuest.questType == QuestType.Main &&
+                pausedMainQuest == null)
+            {
+                pausedMainQuest = activeQuest;
+                pausedObjectiveIndex = currentObjectiveIndex;
+                pausedObjectiveProgress = currentObjectiveProgress;
+
+                Debug.Log(
+                    $"Main quest temporarily paused: {pausedMainQuest.questTitle} " +
+                    $"(objective index {pausedObjectiveIndex})"
+                );
+            }
+            else
+            {
+                Debug.LogWarning(
+                    "Finish the active quest before starting another."
+                );
+                return false;
+            }
+        }
+
         activeQuest = quest;
         currentObjectiveIndex = 0;
         currentObjectiveProgress = 0;
+        if (quest.questType == QuestType.Side)
+        {
+            holdPausedMainQuest = false;
+        }
 
         Debug.Log($"Quest started: {activeQuest.questTitle}");
 
@@ -406,6 +462,39 @@ public class QuestManager : MonoBehaviour
         return true;
     }
 
+    public void SetHoldPausedMainQuest(bool hold)
+    {
+        holdPausedMainQuest = hold;
+    }
+
+    public bool ResetCurrentObjectiveProgress(string objectiveID)
+    {
+        if (activeQuest == null ||
+            activeQuest.objectives == null ||
+            currentObjectiveIndex < 0 ||
+            currentObjectiveIndex >= activeQuest.objectives.Length)
+        {
+            return false;
+        }
+
+        QuestObjectiveData objective = activeQuest.objectives[currentObjectiveIndex];
+        if (objective == null || objective.objectiveID != objectiveID)
+            return false;
+
+        int requiredAmount = Mathf.Max(1, objective.requiredAmount);
+        currentObjectiveProgress = 0;
+
+        Debug.Log($"Objective progress reset: {objective.description} (0/{requiredAmount})");
+
+        OnObjectiveProgressChanged?.Invoke(
+            activeQuest,
+            currentObjectiveProgress,
+            requiredAmount
+        );
+
+        return true;
+    }
+
     // Compatibility method for existing NPC scripts.
     public bool CompleteCurrentObjective(
         string objectiveID,
@@ -464,6 +553,42 @@ public class QuestManager : MonoBehaviour
         // Quest completion never saves the game.
 
         OnQuestCompleted?.Invoke(finishedQuest);
+
+        // If a Main Quest was temporarily paused while this Side Quest was active,
+        // restore it to its exact previous state unless another chained Side Quest is holding it paused.
+        if (pausedMainQuest != null && !holdPausedMainQuest)
+        {
+            QuestData resumedQuest = pausedMainQuest;
+            int resumedIndex = pausedObjectiveIndex;
+            int resumedProgress = pausedObjectiveProgress;
+
+            pausedMainQuest = null;
+            pausedObjectiveIndex = 0;
+            pausedObjectiveProgress = 0;
+
+            activeQuest = resumedQuest;
+            currentObjectiveIndex = resumedIndex;
+            currentObjectiveProgress = resumedProgress;
+
+            Debug.Log(
+                $"Main quest progression restored: {activeQuest.questTitle} " +
+                $"(objective index {currentObjectiveIndex})"
+            );
+
+            OnObjectiveChanged?.Invoke(activeQuest, currentObjectiveIndex);
+
+            if (activeQuest.objectives != null &&
+                currentObjectiveIndex >= 0 &&
+                currentObjectiveIndex < activeQuest.objectives.Length)
+            {
+                QuestObjectiveData resumedObj = activeQuest.objectives[currentObjectiveIndex];
+                OnObjectiveProgressChanged?.Invoke(
+                    activeQuest,
+                    currentObjectiveProgress,
+                    Mathf.Max(1, resumedObj.requiredAmount)
+                );
+            }
+        }
     }
 
     public bool ArePrerequisitesMet(string questID)
@@ -502,6 +627,14 @@ public class QuestManager : MonoBehaviour
         {
             return Mathf.Min(
                 currentObjectiveIndex + 1,
+                quest.objectives.Length
+            );
+        }
+
+        if (quest == pausedMainQuest)
+        {
+            return Mathf.Min(
+                pausedObjectiveIndex + 1,
                 quest.objectives.Length
             );
         }

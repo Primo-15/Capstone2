@@ -75,6 +75,14 @@ public class GuardPatrol : MonoBehaviour
 
     private bool pausedByVideo;
 
+    // Temporary movement-speed multiplier (used by the Echolocation ability).
+    // The guard's original speeds (patrolSpeed captured in Start, chaseSpeed from the Inspector)
+    // are never overwritten; the multiplier is a non-stacking SET (1 = normal speed).
+    private float speedMultiplier = 1f;
+    private bool speedMultiplierApplied;
+
+    public float SpeedMultiplier => speedMultiplier;
+
     public bool PlayerDetected => playerDetected;
     public bool IsChasing => chasing;
     public bool IsInvestigating => investigating;
@@ -200,8 +208,52 @@ public class GuardPatrol : MonoBehaviour
         agent.SetDestination(targetPoint.position);
     }
 
+    /// <summary>
+    /// Sets (does not stack) a temporary speed multiplier. Pass 1 to restore the exact original speeds.
+    /// AI, detection, catching and animations are untouched; only NavMeshAgent.speed is scaled.
+    /// </summary>
+    public void SetSpeedMultiplier(float multiplier)
+    {
+        speedMultiplier = Mathf.Clamp(multiplier, 0.05f, 1f);
+        ApplySpeedMultiplier();
+    }
+
+    private float GetCurrentBaseSpeed()
+    {
+        if (chasing)
+            return chaseSpeed;
+
+        return patrolSpeed;
+    }
+
+    private void ApplySpeedMultiplier()
+    {
+        if (agent == null)
+            agent = GetComponent<NavMeshAgent>();
+
+        // patrolSpeed is captured in Start(); nothing to scale before that.
+        if (agent == null || patrolSpeed <= 0.01f)
+            return;
+
+        bool slowed = Mathf.Abs(speedMultiplier - 1f) > 0.001f;
+
+        if (slowed)
+        {
+            agent.speed = GetCurrentBaseSpeed() * speedMultiplier;
+            speedMultiplierApplied = true;
+        }
+        else if (speedMultiplierApplied)
+        {
+            agent.speed = GetCurrentBaseSpeed();
+            speedMultiplierApplied = false;
+        }
+    }
+
     private void Update()
     {
+        // Re-applied every frame so the slowdown survives the speed resets done by patrol/chase logic.
+        ApplySpeedMultiplier();
+
         if (QuestSceneTransition.Instance != null && QuestSceneTransition.Instance.IsTransitioning)
         {
             StopGuardImmediately();

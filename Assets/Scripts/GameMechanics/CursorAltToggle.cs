@@ -5,16 +5,17 @@ public class CursorAltToggle : MonoBehaviour
 {
     void Update()
     {
-    if (Keyboard.current == null) return;
-    if (Keyboard.current.altKey.isPressed)
+        if (Keyboard.current == null) return;
+
+        if (Keyboard.current.leftAltKey.isPressed)
         {
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
         }
-    else
+        else
         {
-        Cursor.lockState = CursorLockMode.Locked; 
-        Cursor.visible = false;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
         }
     }
 }

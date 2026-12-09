@@ -679,6 +679,16 @@ MonoBehaviour:
   startsQuest: 0
   objectiveID: Talk_to_Rosa
   deliveryObjectiveID: 
+  sideQuestID: 
+  sideQuestReturnObjectiveID: 
+  sideQuestInProgressLines: []
+  sideQuestCompletionLines: []
+  secondSideQuestID: 
+  secondSideQuestReturnObjectiveID: 
+  secondSideQuestInProgressLines: []
+  secondSideQuestCompletionLines: []
+  lampBellChallenge: {fileID: 0}
+  abilitiesTipTexture: {fileID: 0}
   requiresAlingElenaInteraction: 0
   alingElenaObjectiveID: 
   requiredItemForDialogue: 
@@ -2055,6 +2065,16 @@ MonoBehaviour:
   startsQuest: 0
   objectiveID: obtain_the_gulay
   deliveryObjectiveID: 
+  sideQuestID: 
+  sideQuestReturnObjectiveID: 
+  sideQuestInProgressLines: []
+  sideQuestCompletionLines: []
+  secondSideQuestID: 
+  secondSideQuestReturnObjectiveID: 
+  secondSideQuestInProgressLines: []
+  secondSideQuestCompletionLines: []
+  lampBellChallenge: {fileID: 0}
+  abilitiesTipTexture: {fileID: 0}
   requiresAlingElenaInteraction: 0
   alingElenaObjectiveID: 
   requiredItemForDialogue: 
@@ -4217,6 +4237,16 @@ MonoBehaviour:
   startsQuest: 1
   objectiveID: talk_to_Inay
   deliveryObjectiveID: return_to_Inay
+  sideQuestID: 
+  sideQuestReturnObjectiveID: 
+  sideQuestInProgressLines: []
+  sideQuestCompletionLines: []
+  secondSideQuestID: 
+  secondSideQuestReturnObjectiveID: 
+  secondSideQuestInProgressLines: []
+  secondSideQuestCompletionLines: []
+  lampBellChallenge: {fileID: 0}
+  abilitiesTipTexture: {fileID: 0}
   requiresAlingElenaInteraction: 0
   alingElenaObjectiveID: give_the_ingridients_to_Inay
   requiredItemForDialogue: sangkap
@@ -4618,6 +4648,16 @@ MonoBehaviour:
   startsQuest: 0
   objectiveID: Find_a_basket
   deliveryObjectiveID: 
+  sideQuestID: 
+  sideQuestReturnObjectiveID: 
+  sideQuestInProgressLines: []
+  sideQuestCompletionLines: []
+  secondSideQuestID: 
+  secondSideQuestReturnObjectiveID: 
+  secondSideQuestInProgressLines: []
+  secondSideQuestCompletionLines: []
+  lampBellChallenge: {fileID: 0}
+  abilitiesTipTexture: {fileID: 0}
   requiresAlingElenaInteraction: 0
   alingElenaObjectiveID: 
   requiredItemForDialogue: 

@@ -71,6 +71,10 @@ public class QuestPointerTarget : MonoBehaviour
     // what's actually used (own fields, or copied from QuestNPCInteraction)
     string qid;
     string[] objectives = new string[0];
+    string sideQid;
+    string sideReturnObj;
+    string secondSideQid;
+    string secondSideReturnObj;
     bool beforeStart;
     string npcLabel;
     float height;
@@ -245,9 +249,31 @@ public class QuestPointerTarget : MonoBehaviour
     /// <summary>True when the quest currently needs the player to come here.</summary>
     internal bool IsWanted(QuestManager m)
     {
+        QuestData q = m.ActiveQuest;
+
+        if (q != null && !string.IsNullOrWhiteSpace(sideQid) && q.questID == sideQid)
+        {
+            string current = CurrentObjective(m, q);
+            return current != null && current == sideReturnObj;
+        }
+
+        if (q != null && !string.IsNullOrWhiteSpace(secondSideQid) && q.questID == secondSideQid)
+        {
+            string current = CurrentObjective(m, q);
+            return current != null && current == secondSideReturnObj;
+        }
+
+        if (q == null &&
+            !string.IsNullOrWhiteSpace(sideQid) &&
+            m.IsQuestCompleted(sideQid) &&
+            !string.IsNullOrWhiteSpace(secondSideQid) &&
+            !m.IsQuestCompleted(secondSideQid))
+        {
+            return true;
+        }
+
         if (string.IsNullOrWhiteSpace(qid) || m.IsQuestCompleted(qid)) return false;
 
-        QuestData q = m.ActiveQuest;
         if (q != null && q.questID == qid)
         {
             string current = CurrentObjective(m, q);
@@ -291,6 +317,10 @@ public class QuestPointerTarget : MonoBehaviour
         {
             string n = Read<string>(npc, "npcName");
             if (!string.IsNullOrWhiteSpace(n) && n != "NPC") npcLabel = n;
+            sideQid = Read<string>(npc, "sideQuestID");
+            sideReturnObj = Read<string>(npc, "sideQuestReturnObjectiveID");
+            secondSideQid = Read<string>(npc, "secondSideQuestID");
+            secondSideReturnObj = Read<string>(npc, "secondSideQuestReturnObjectiveID");
         }
 
         // filled in by hand (or nothing to copy from)

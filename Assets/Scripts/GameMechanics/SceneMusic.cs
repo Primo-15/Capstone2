@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 using UnityEditor;
 #endif
 
-/// Lightweight per-scene music controller (used in M1, M3, and M5).
+/// Lightweight per-scene music controller (used in M1, M3, M4, and M5).
 /// - Plays and loops the background music when the scene starts (or after the intro video finishes).
 /// - Switches to QTE music (and plays QTE hit sounds) for Quick Time Events.
 /// - Pauses/resumes together with the PauseSystem.
@@ -31,6 +31,7 @@ public class SceneMusic : MonoBehaviour
     private bool qteMusicActive;
     private bool paused;
     private bool stoppedForOutro;
+    private bool suppressedForCinematic;
 
     public float BaseBackgroundVolume => backgroundVolume;
     public float BaseQteMusicVolume => qteMusicVolume;
@@ -51,7 +52,7 @@ public class SceneMusic : MonoBehaviour
 
     private static void EnsureM5MusicInActiveScene(Scene scene)
     {
-        if (!scene.IsValid() || scene.name != "M5")
+        if (!scene.IsValid() || (scene.name != "M5" && scene.name != "Main Menu" && scene.name != "M4"))
             return;
 
         if (Current != null)
@@ -72,11 +73,30 @@ public class SceneMusic : MonoBehaviour
         {
             backgroundMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Prefabs/BgMusic/M5BgMusic.mp3");
         }
+        else if (backgroundMusic == null && gameObject.scene.IsValid() && gameObject.scene.name == "M4")
+        {
+            backgroundMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Prefabs/BgMusic/M4BgMusic.mp3");
+        }
+        else if (backgroundMusic == null && gameObject.scene.IsValid() && gameObject.scene.name == "Main Menu")
+        {
+            backgroundMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Prefabs/BgMusic/MainMenuBgMusic.MP3");
+        }
     }
 #endif
 
     private void Awake()
     {
+        // M5 is loaded additively underneath M4 only to film Joselina's dialogue cinematic.
+        // Its background music must never play there (M4's own music keeps running instead).
+        if (DialogueCinematic.IsSecondSceneLoadedForCinematic &&
+            gameObject.scene.IsValid() &&
+            gameObject.scene.name == DialogueCinematic.ActiveSecondSceneName)
+        {
+            suppressedForCinematic = true;
+            enabled = false;
+            return;
+        }
+
         // Prevent duplicated music if a second controller ever exists.
         if (Current != null && Current != this)
         {
@@ -90,6 +110,14 @@ public class SceneMusic : MonoBehaviour
         if (backgroundMusic == null && SceneManager.GetActiveScene().name == "M5")
         {
             backgroundMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Prefabs/BgMusic/M5BgMusic.mp3");
+        }
+        else if (backgroundMusic == null && SceneManager.GetActiveScene().name == "M4")
+        {
+            backgroundMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Prefabs/BgMusic/M4BgMusic.mp3");
+        }
+        else if (backgroundMusic == null && SceneManager.GetActiveScene().name == "Main Menu")
+        {
+            backgroundMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Prefabs/BgMusic/MainMenuBgMusic.MP3");
         }
 #endif
 
@@ -113,6 +141,9 @@ public class SceneMusic : MonoBehaviour
 
     private void Start()
     {
+        if (suppressedForCinematic)
+            return;
+
         ApplySettingsVolumes();
 
         if (backgroundMusic == null)
@@ -171,6 +202,9 @@ public class SceneMusic : MonoBehaviour
     private void OnDestroy()
     {
         MapVideoController.OnIntroVideoFinished -= HandleIntroFinishedForMusic;
+
+        if (suppressedForCinematic)
+            return;
 
         if (Current == this)
             Current = null;

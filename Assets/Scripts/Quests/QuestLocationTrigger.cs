@@ -25,6 +25,11 @@ public class QuestLocationTrigger : MonoBehaviour
         if (manager == null || manager.ActiveQuest == null)
             return false;
 
+        if (manager.IsMainQuestPaused &&
+            manager.PausedMainQuest != null &&
+            manager.PausedMainQuest.questID == requiredQuestID)
+            return false;
+
         if (manager.ActiveQuest.questID != requiredQuestID)
             return false;
 
