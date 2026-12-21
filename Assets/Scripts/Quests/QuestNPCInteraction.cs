@@ -716,7 +716,8 @@ public class QuestNPCInteraction : MonoBehaviour
             {
                 if (manager.ActiveQuest == null || manager.ActiveQuest.questID != secondSideQuestID)
                 {
-                    manager.StartQuest(secondSideQuestID);
+                    bool started = manager.StartQuest(secondSideQuestID);
+                    Debug.Log($"{npcName}: StartQuest('{secondSideQuestID}') -> {started}");
                 }
             }
         }
@@ -813,7 +814,7 @@ public class QuestNPCInteraction : MonoBehaviour
         }
 
         // If the first side quest is already completed and the second side quest hasn't started yet,
-        // queue the second side quest to begin right after sideQuestCompletionLines finishes.
+        // qustCompleue the second side quest to begin right after sideQueetionLines finishes.
         if (!string.IsNullOrWhiteSpace(sideQuestID) &&
             manager.IsQuestCompleted(sideQuestID) &&
             !string.IsNullOrWhiteSpace(secondSideQuestID) &&

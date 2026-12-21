@@ -27,6 +27,7 @@ public class MapVideoController : MonoBehaviour
     [Header("Options")]
     [SerializeField] private bool playIntroOnStart = true;
     [SerializeField] private bool muteBackgroundMusicDuringVideo = true;
+    [SerializeField] private GameObject skipPromptUI;
 
     [Header("UI & Video Components")]
     [SerializeField] private Canvas videoCanvas;
@@ -44,6 +45,36 @@ public class MapVideoController : MonoBehaviour
 
     public bool HasIntroVideo => introVideo != null;
     public bool HasOutroVideo => outroVideo != null;
+
+    // private void LogPlayerState(string tag)
+    // {
+    //     var inputs = FindObjectsByType<StarterAssets.StarterAssetsInputs>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+    //     var controllers = FindObjectsByType<StarterAssets.ThirdPersonController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+    //     var locks = FindObjectsByType<DialogueMovementLock>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+
+    //     string controllerInfo = controllers.Length > 0
+    //         ? $"enabled={controllers[0].enabled}, lockCam={controllers[0].LockCameraPosition}"
+    //         : "NONE";
+    //     string inputInfo = inputs.Length > 0
+    //         ? $"enabled={inputs[0].enabled}, move={inputs[0].move}"
+    //         : "NONE";
+    //     string lockInfo = locks.Length > 0
+    //         ? $"count={locks.Length}, firstEnabled={locks[0].enabled}"
+    //         : "NONE";
+
+    //     Debug.Log(
+    //         $"[VideoDebug:{tag}] frame={Time.frameCount} timeScale={Time.timeScale} " +
+    //         $"IsVideoPlaying={IsVideoPlaying} activeSelf={gameObject.activeSelf} " +
+    //         $"canvasActive={(videoCanvas != null && videoCanvas.gameObject.activeSelf)} " +
+    //         $"callbacks={(onCurrentVideoFinished != null)} | Ctrl({controllerInfo}) | Input({inputInfo}) | Lock({lockInfo})"
+    //     );
+    // }
+
+    public void SkipCurrentVideo()
+    {
+        if (!IsVideoPlaying) return;
+        FinishCurrentVideo();
+    }
 
     private void Awake()
     {
@@ -148,6 +179,7 @@ public class MapVideoController : MonoBehaviour
             }
         }
 
+
         if (videoCanvas == null)
         {
             GameObject canvasObj = new GameObject("VideoCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -156,7 +188,7 @@ public class MapVideoController : MonoBehaviour
             videoCanvas = canvasObj.GetComponent<Canvas>();
             videoCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
             videoCanvas.overrideSorting = true;
-            videoCanvas.sortingOrder = 9999;
+            videoCanvas.sortingOrder = 100;
 
             CanvasScaler scaler = canvasObj.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -343,6 +375,9 @@ public class MapVideoController : MonoBehaviour
             videoPlayer.errorReceived -= OnErrorReceived;
             videoPlayer.Stop();
         }
+
+        if (skipPromptUI != null)
+            skipPromptUI.SetActive(false);
 
         if (videoAudioSource != null && videoAudioSource.isPlaying)
         {

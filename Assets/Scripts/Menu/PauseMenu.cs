@@ -13,6 +13,7 @@ public class PauseMenu : MonoBehaviour
     [SerializeField] private Behaviour[] disableWhilePaused;
     [SerializeField] private MainMenuConfirm mainMenuConfirm;
     [SerializeField] private MenuSettings menuSettings;
+    [SerializeField] private GameObject QuestTrackPanel;
 
     private bool isPaused;
     private readonly List<Behaviour> pausedPlayerBehaviours = new List<Behaviour>();
@@ -118,6 +119,8 @@ public class PauseMenu : MonoBehaviour
             mainMenuConfirm.CloseConfirmationWindow();
         if (menuSettings != null)
             menuSettings.CloseSettings();
+        if (QuestTrackPanel != null)
+            QuestTrackPanel.SetActive(false);
         FreezePlayer();
         Time.timeScale = 0f;
         SetGameplayInput(false);
@@ -133,6 +136,8 @@ public class PauseMenu : MonoBehaviour
             mainMenuConfirm.CloseConfirmationWindow();
         if (menuSettings != null)
             menuSettings.CloseSettings();
+        if (QuestTrackPanel != null)
+            QuestTrackPanel.SetActive(true);
         UnfreezePlayer();
         pausePanel.SetActive(false);
         Time.timeScale = 1f;
