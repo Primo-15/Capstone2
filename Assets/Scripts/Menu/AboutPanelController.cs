@@ -12,6 +12,8 @@ public class AboutPanelController : MonoBehaviour
     [Header("Book Visual (Assets/Prefabs/Book_CutOut3)")]
     [SerializeField] private Sprite bookCutOutSprite;
     [SerializeField] private Texture2D bookCutOutTexture;
+    [SerializeField] private GameObject mainButtonsPanel;
+    [SerializeField] private Button closeButton;
 
     [Header("Animation")]
     [Tooltip("Duration of the open/close scale animation in seconds")]
@@ -42,7 +44,6 @@ public class AboutPanelController : MonoBehaviour
 
     private void Awake()
     {
-        ApplyBookVisuals();
 
         // Start hidden with scale 0 so animation starts from scratch each time
         if (aboutPanel != null)
@@ -61,23 +62,72 @@ public class AboutPanelController : MonoBehaviour
         }
     }
 
-    private void ApplyBookVisuals()
-    {
-        if (aboutPanel == null)
-            return;
+    // private void ApplyBookVisuals()
+    // {
+    //     if (aboutPanel == null)
+    //         return;
 
-        // Position AboutPanel on the left half of the screen matching the reference layout
-        RectTransform rect = aboutPanel.GetComponent<RectTransform>();
-        if (rect != null)
+    //     // Position AboutPanel on the left half of the screen matching the reference layout
+    //     RectTransform rect = aboutPanel.GetComponent<RectTransform>();
+    //     if (rect != null)
+    //     {
+    //         rect.anchorMin = new Vector2(0f, 0f);
+    //         rect.anchorMax = new Vector2(0.5f, 1f);
+    //         rect.anchoredPosition = Vector2.zero;
+    //         rect.sizeDelta = Vector2.zero;
+    //         rect.pivot = new Vector2(0.5f, 0.5f);
+    //     }
+
+    //     // Apply Book_CutOut image with untinted white color
+    //     Image panelImage = aboutPanel.GetComponent<Image>();
+    //     if (panelImage != null)
+    //     {
+    //         Sprite targetSprite = bookCutOutSprite;
+    //         if (targetSprite == null && bookCutOutTexture != null)
+    //         {
+    //             if (_runtimeBookSprite == null)
+    //             {
+    //                 _runtimeBookSprite = Sprite.Create(
+    //                     bookCutOutTexture,
+    //                     new Rect(0f, 0f, bookCutOutTexture.width, bookCutOutTexture.height),
+    //                     new Vector2(0.5f, 0.5f),
+    //                     100f);
+    //             }
+    //             targetSprite = _runtimeBookSprite;
+    //         }
+
+    //         if (targetSprite != null)
+    //         {
+    //             panelImage.sprite = targetSprite;
+    //         }
+
+    //         panelImage.color = Color.white;
+    //         panelImage.type = Image.Type.Simple;
+    //         panelImage.preserveAspect = false;
+    //     }
+
+    //     // Hide legacy overlay text and default close button so Book_CutOut is shown cleanly
+    //     for (int i = 0; i < aboutPanel.transform.childCount; i++)
+    //     {
+    //         Transform child = aboutPanel.transform.GetChild(i);
+    //         if (child != null && (child.name == "AboutText" || child.name == "CloseButton"))
+    //         {
+    //             child.gameObject.SetActive(false);
+    //         }
+    //     }
+    // }
+
+    public void OpenAbout()
+    {
+        if (aboutPanel == null) return;
+
+        mainButtonsPanel.SetActive(true);
+        if (aboutPanel != null)
         {
-            rect.anchorMin = new Vector2(0f, 0f);
-            rect.anchorMax = new Vector2(0.5f, 1f);
-            rect.anchoredPosition = Vector2.zero;
-            rect.sizeDelta = Vector2.zero;
-            rect.pivot = new Vector2(0.5f, 0.5f);
+            aboutPanel.transform.localScale = Vector3.one;
+            aboutPanel.SetActive(true);
         }
 
-        // Apply Book_CutOut image with untinted white color
         Image panelImage = aboutPanel.GetComponent<Image>();
         if (panelImage != null)
         {
@@ -96,47 +146,15 @@ public class AboutPanelController : MonoBehaviour
             }
 
             if (targetSprite != null)
-            {
                 panelImage.sprite = targetSprite;
-            }
 
             panelImage.color = Color.white;
             panelImage.type = Image.Type.Simple;
-            panelImage.preserveAspect = false;
+            panelImage.preserveAspect = true;
+
+            if (_animCoroutine != null) StopCoroutine(_animCoroutine);
+            _animCoroutine = StartCoroutine(AnimateOpen());
         }
-
-        // Hide legacy overlay text and default close button so Book_CutOut is shown cleanly
-        for (int i = 0; i < aboutPanel.transform.childCount; i++)
-        {
-            Transform child = aboutPanel.transform.GetChild(i);
-            if (child != null && (child.name == "AboutText" || child.name == "CloseButton"))
-            {
-                child.gameObject.SetActive(false);
-            }
-        }
-    }
-
-    public void OpenAbout()
-    {
-        if (aboutPanel == null)
-            return;
-
-        // Clicking About while already open toggles the book closed
-        if (_isOpen && aboutPanel.activeSelf)
-        {
-            CloseAbout();
-            return;
-        }
-
-        ApplyBookVisuals();
-
-        if (_animCoroutine != null) StopCoroutine(_animCoroutine);
-
-        _isOpen = true;
-        aboutPanel.SetActive(true);
-        if (dimOverlay != null) dimOverlay.gameObject.SetActive(true);
-
-        _animCoroutine = StartCoroutine(AnimateOpen());
     }
 
     public void CloseAbout()
@@ -145,6 +163,7 @@ public class AboutPanelController : MonoBehaviour
             return;
 
         _isOpen = false;
+        mainButtonsPanel.SetActive(true);
         if (_animCoroutine != null) StopCoroutine(_animCoroutine);
         _animCoroutine = StartCoroutine(AnimateClose());
     }

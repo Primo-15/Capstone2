@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::QuestData
   questID: joselina_mushroom_quest
   questTitle: Mushroom Collection
-  questDescription: Collect all 7 mushrooms in the area for Joselina, then return to her.
+  questDescription: Collect all 7 mushrooms in the area for Joselina, then return
+    to her.
   questType: 1
   prerequisiteQuestIDs: []
   objectives:
@@ -26,4 +27,3 @@ MonoBehaviour:
     description: Return to Joselina
     objectiveType: 0
     requiredAmount: 1
-
